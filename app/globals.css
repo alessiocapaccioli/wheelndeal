@@ -1,0 +1,98 @@
+:root {
+  --navy: #0b1e5b;
+  --navy-2: #13235b;
+  --blue: #2563eb;
+  --sky: #93c5fd;
+  --gold: #f2c14e;
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --green: #059669;
+  --red: #dc2626;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: linear-gradient(120deg, #050b1f, var(--navy) 60%, #1e3a8a);
+  color: #fff;
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.brand { font-weight: 900; font-style: italic; letter-spacing: -0.5px; font-size: 20px; color: #fff; }
+.brand span { color: var(--gold); }
+.topbar nav { display: flex; gap: 14px; align-items: center; font-size: 14px; }
+.topbar nav a { color: #e2e8f0; }
+
+.container { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 26px; margin: 8px 0 16px; }
+h2 { font-size: 19px; margin: 24px 0 10px; }
+h3 { font-size: 16px; margin: 16px 0 8px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.spacer { flex: 1; }
+
+button, .btn {
+  background: var(--navy); color: #fff; border: 0; border-radius: 10px;
+  padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 14px;
+}
+button:hover { filter: brightness(1.15); }
+button.secondary { background: #e2e8f0; color: var(--text); }
+button.gold { background: var(--gold); color: var(--navy); }
+button.danger { background: var(--red); }
+button:disabled { opacity: 0.5; cursor: default; }
+
+input, select, textarea {
+  font: inherit; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; min-width: 0;
+}
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+label > input, label > select { color: var(--text); }
+.form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: end; }
+
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { background: var(--navy); color: #fff; font-weight: 600; font-size: 13px; position: sticky; top: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); }
+tr:nth-child(even) td { background: #f8fafc; }
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 18px; }
+.tabs button { background: #e2e8f0; color: var(--text); }
+.tabs button.active { background: var(--navy); color: #fff; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e2e8f0; }
+.badge.gold { background: var(--gold); color: var(--navy); }
+.badge.green { background: #d1fae5; color: #065f46; }
+.badge.red { background: #fee2e2; color: #991b1b; }
+.pos { color: var(--green); font-weight: 600; }
+.neg { color: var(--red); font-weight: 600; }
+
+.alert { padding: 10px 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
+.alert.err { background: #fee2e2; color: #991b1b; }
+.alert.ok { background: #d1fae5; color: #065f46; }
+.alert.warn { background: #fef3c7; color: #92400e; }
+
+.hero {
+  background: linear-gradient(140deg, #050b1f, var(--navy) 55%, #1e3a8a);
+  color: #fff; border-radius: 18px; padding: 28px 22px; margin-bottom: 18px;
+}
+.hero h1 { color: #fff; font-style: italic; font-weight: 900; margin: 0 0 6px; font-size: 30px; }
+.hero h1 span { color: var(--gold); }
+.teamcard { border-left: 6px solid var(--navy); }
+.kpi { font-size: 24px; font-weight: 800; }
+.flag { font-size: 20px; }
