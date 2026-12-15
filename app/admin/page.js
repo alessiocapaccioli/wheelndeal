@@ -13,6 +13,7 @@ const FIELDS = [
   ['nationality', 'Nazionalità', ['nazionalita', 'nazione', 'nation', 'nat', 'paese', 'country']],
   ['birth_date', 'Data di nascita', ['data di nascita', 'nascita', 'birth', 'data']],
   ['fc_price', 'Quotazione', ['quotazione', 'prezzo', 'valore', 'price', 'costo', 'crediti']],
+  ['age', 'Età (se manca la data di nascita)', ['eta', 'età', 'age']],
 ];
 
 function RidersImport() {
@@ -56,7 +57,8 @@ function RidersImport() {
           name,
           pro_team: get(row, 'pro_team') != null ? String(get(row, 'pro_team')).trim() : null,
           nationality: normalizeNationality(get(row, 'nationality')),
-          birth_date: toDateString(get(row, 'birth_date')),
+          // senza data di nascita si stima dall'età (1° luglio): basta per il controllo under 25
+          birth_date: toDateString(get(row, 'birth_date')) || (toNumber(get(row, 'age')) ? `${new Date().getFullYear() - toNumber(get(row, 'age'))}-07-01` : null),
           fc_price: toNumber(get(row, 'fc_price')),
         };
         const id = byName.get(norm(name));
