@@ -20,14 +20,14 @@ Wheel & Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l
 
 ## Struttura
 
-- `supabase/01_schema.sql`, `supabase/02_aggiornamento.sql` – database (da eseguire nell'SQL Editor di Supabase, in ordine)
+- `supabase/01_schema.sql`, `02_aggiornamento.sql`, `03_permessi.sql` – database (da eseguire nell’SQL Editor di Supabase, in ordine)
 - `lib/calc.js` – calcoli del regolamento (testati in `tests/`)
 - `lib/rules.js` – regole di default, marchi sponsor, nazioni
 - `app/` – pagine del sito (Next.js)
 
 ## Messa online
 
-1. Supabase: eseguire `01_schema.sql` e poi `02_aggiornamento.sql`.
+1. Supabase: eseguire in ordine `01_schema.sql`, `02_aggiornamento.sql` e `03_permessi.sql`.
 2. Vercel: importare questo repository e impostare le variabili
    `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 3. Supabase → Authentication → URL Configuration: mettere l'indirizzo del sito Vercel in **Site URL**.
