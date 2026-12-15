@@ -36,7 +36,7 @@ function Home({ session }) {
   return (
     <>
       <div className="hero">
-        <h1>Le mie <span>leghe</span></h1>
+        <h1>Le mie <span className="hl">leghe</span></h1>
         <div>Crea una lega e diventane il commissario, oppure entra con il codice invito che ti ha dato un amico.</div>
       </div>
       {err && <div className="alert err">{err}</div>}

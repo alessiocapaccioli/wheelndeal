@@ -32,7 +32,7 @@ function Team({ session }) {
   return (
     <>
       <p><Link href={`/lega/${league.id}`}>← {league.name}</Link></p>
-      <div className="hero" style={{ background: `linear-gradient(130deg, ${p}, #050b1f)` }}>
+      <div className="hero" style={{ background: `linear-gradient(130deg, ${p}, #141414)`, color: '#fff' }}>
         <div className="row">
           <div style={{ width: 54, height: 54, borderRadius: 12, background: `linear-gradient(135deg, ${s2} 50%, ${p} 50%)`, border: '2px solid #fff' }} />
           <div>

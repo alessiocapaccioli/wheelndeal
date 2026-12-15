@@ -38,11 +38,9 @@ function Login() {
 
   return (
     <div className="container" style={{ maxWidth: 460 }}>
-      <div className="hero">
-        <h1>WHEEL <span>&amp;</span> DEAL</h1>
-        <div style={{ color: '#f2c14e', fontWeight: 700, letterSpacing: 1, fontSize: 13, marginBottom: 6 }}>THE CYCLING TEAM MANAGER GAME</div>
-        <div>Schierare i corridori non basta: qui devi anche far quadrare i conti.</div>
-      </div>
+      <img src="/logo.jpg" alt="Wheel and Deal – fantasy cycling" className="login-logo" />
+      <p className="tagline"><span>The cycling team manager game</span></p>
+      <p className="muted" style={{ textAlign: 'center', marginTop: -6 }}>Schierare i corridori non basta: qui devi anche far quadrare i conti.</p>
       <form className="card" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
         <h2 style={{ margin: 0 }}>{mode === 'login' ? 'Accedi' : mode === 'signup' ? 'Crea un account' : 'Password dimenticata'}</h2>
         {mode === 'signup' && <label>Nome visualizzato<input value={name} onChange={(e) => setName(e.target.value)} required /></label>}
@@ -64,7 +62,7 @@ function Login() {
 function Footer() {
   return (
     <footer className="container small muted" style={{ paddingTop: 0, textAlign: 'center' }}>
-      Wheel &amp; Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l. I punteggi delle corse sono inseriti dal commissario di ogni lega.
+      Wheel and Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l. I punteggi delle corse sono inseriti dal commissario di ogni lega.
     </footer>
   );
 }
@@ -92,11 +90,11 @@ export default function Shell({ children }) {
   return (
     <>
       <header className="topbar">
-        <Link href="/" className="brand">WHEEL <span>&amp;</span> DEAL</Link>
+        <Link href="/" className="brand"><img src="/wheel.png" alt="" />WHEEL <span>AND</span> DEAL</Link>
         <nav>
           <Link href="/">Le mie leghe</Link>
           {profile?.is_admin && <Link href="/admin">Corridori e corse</Link>}
-          <span className="muted small" style={{ color: '#cbd5e1' }}>{profile?.display_name}</span>
+          <span className="who">{profile?.display_name}</span>
           <a href="#" onClick={(e) => { e.preventDefault(); supabase.auth.signOut(); }}>Esci</a>
         </nav>
       </header>
