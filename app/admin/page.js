@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
 import { supabase, q } from '@/lib/supabase';
-import { readTable, findCol, norm, toNumber, toDateString, fetchAll } from '@/lib/excel';
+import { readTable, findCol, norm, toNumber, toDateString, fetchAll, yes, downloadCsv } from '@/lib/excel';
 import { normalizeNationality } from '@/lib/nationality';
 import { CATEGORY_LABEL } from '@/lib/rules';
 
@@ -111,14 +111,149 @@ function RidersImport() {
   );
 }
 
-function Calendar() {
-  const [season, setSeason] = useState(new Date().getFullYear());
+
+// Categoria scritta in vari modi: "2.5", "2,5", "Cat. 2.5", 2.5 → '2.5'
+function parseCategory(v) {
+  if (v == null) return null;
+  const m = String(v).replace(',', '.').match(/(\d+(\.5)?)/);
+  if (!m) return null;
+  const c = String(Number(m[1]));
+  return ['1', '2', '2.5', '3', '4', '5'].includes(c) ? c : null;
+}
+
+const RACES_TEMPLATE_HEADER = ['Stagione', 'Data', 'Corsa', 'Categoria', 'Paese', 'Tipo', 'Numero tappe', 'Prologo'];
+
+function RacesImport({ onDone }) {
+  const [preview, setPreview] = useState(null);
+  const [err, setErr] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErr(null); setMsg(null);
+    try {
+      const { headers, rows } = await readTable(file);
+      const c = {
+        season: findCol(headers, ['stagione', 'anno', 'season']),
+        date: findCol(headers, ['data', 'data partenza', 'date']),
+        name: findCol(headers, ['corsa', 'nome', 'gara', 'race']),
+        cat: findCol(headers, ['categoria', 'cat', 'category']),
+        country: findCol(headers, ['paese', 'nazione', 'country']),
+        type: findCol(headers, ['tipo', 'type']),
+        n: findCol(headers, ['numero tappe', 'tappe', 'stages']),
+        pro: findCol(headers, ['prologo', 'prologue']),
+      };
+      if (c.name < 0 || c.date < 0 || c.cat < 0) throw new Error('Nel file servono almeno le colonne Corsa, Data e Categoria.');
+      const list = rows.map((r, i) => {
+        const name = String(r[c.name] ?? '').trim();
+        const date = toDateString(r[c.date]);
+        const season = toNumber(c.season >= 0 ? r[c.season] : null) || (date ? Number(date.slice(0, 4)) : null);
+        const category = parseCategory(r[c.cat]);
+        const country = String(c.country >= 0 ? r[c.country] ?? '' : '').trim().toUpperCase().slice(0, 2);
+        const tipo = norm(c.type >= 0 ? r[c.type] : '');
+        const nStages = toNumber(c.n >= 0 ? r[c.n] : null);
+        const isStage = tipo.includes('tapp') || tipo.includes('stage') || (nStages != null && nStages > 1);
+        const problems = [];
+        if (!name) problems.push('nome mancante');
+        if (!date) problems.push('data non valida (usa gg/mm/aaaa)');
+        if (!category) problems.push('categoria non valida (1, 2, 2.5, 3, 4, 5)');
+        if (country.length !== 2) problems.push('paese: servono 2 lettere (IT, FR…)');
+        return { line: i + 2, name, date, season, category, country, isStage, nStages: isStage ? nStages || 0 : 1, prologue: c.pro >= 0 && yes(r[c.pro]), problems };
+      });
+      setPreview(list);
+    } catch (e2) { setErr(e2.message); }
+    e.target.value = '';
+  }
+
+  async function doImport() {
+    const ok = preview.filter((p) => !p.problems.length);
+    setBusy(true); setErr(null);
+    try {
+      const races = await q(supabase.from('races').upsert(ok.map((p) => ({
+        season: p.season, name: p.name, category: p.category, country: p.country, start_date: p.date, is_stage_race: p.isStage,
+      })), { onConflict: 'season,name' }).select());
+      const byKey = new Map(races.map((r) => [`${r.season}|${r.name}`, r]));
+      const stages = [];
+      for (const p of ok) {
+        const r = byKey.get(`${p.season}|${p.name}`);
+        if (!r) continue;
+        if (!p.isStage) {
+          stages.push({ race_id: r.id, number: 1, stage_date: p.date, kind: /crono|time trial|itt/i.test(p.name) ? 'itt' : 'road' });
+        } else {
+          const start = new Date(`${p.date}T12:00:00Z`);
+          let day = 0;
+          if (p.prologue) stages.push({ race_id: r.id, number: 0, stage_date: p.date, kind: 'itt' }), day++;
+          for (let i = 1; i <= p.nStages; i++, day++) {
+            stages.push({ race_id: r.id, number: i, stage_date: new Date(start.getTime() + day * 86400000).toISOString().slice(0, 10), kind: 'road' });
+          }
+        }
+      }
+      // le tappe già presenti (con vincitori) non vengono toccate
+      for (let i = 0; i < stages.length; i += 500) {
+        await q(supabase.from('stages').upsert(stages.slice(i, i + 500), { onConflict: 'race_id,number', ignoreDuplicates: true }));
+      }
+      setMsg(`Fatto: ${races.length} corse importate o aggiornate, tappe create dove mancavano.`);
+      setPreview(null);
+      onDone?.(ok[0]?.season);
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>Importa il calendario da file</h3>
+      <p className="small muted">
+        Colonne: <b>Stagione</b>, <b>Data</b> (gg/mm/aaaa), <b>Corsa</b>, <b>Categoria</b> (1, 2, 2.5, 3, 4, 5), <b>Paese</b> (2 lettere: IT, FR, BE, ES, CH…),
+        <b> Tipo</b> (tappe / giorno), <b>Numero tappe</b>, <b>Prologo</b> (SI/NO). Le corse già presenti con lo stesso nome nella stessa stagione vengono aggiornate;
+        le tappe esistenti e i loro vincitori non vengono toccati.
+      </p>
+      <div className="row">
+        <input type="file" accept=".xlsx,.csv" onChange={onFile} />
+        <button type="button" className="secondary" onClick={() => downloadCsv('modello_calendario.csv', [
+          RACES_TEMPLATE_HEADER,
+          ['2027', '09/05/2027', "Giro d'Italia", 'Cat. 2', 'IT', 'tappe', 21, 'NO'],
+          ['2027', '21/03/2027', 'Milano-Sanremo', 'Cat. 2.5', 'IT', 'giorno', '', ''],
+        ])}>Scarica il modello</button>
+      </div>
+      {err && <div className="alert err">{err}</div>}
+      {msg && <div className="alert ok">{msg}</div>}
+      {preview && (
+        <>
+          <p><b>{preview.filter((p) => !p.problems.length).length}</b> corse pronte, <b>{preview.filter((p) => p.problems.length).length}</b> con problemi.</p>
+          <div className="table-wrap" style={{ maxHeight: 380 }}>
+            <table>
+              <thead><tr><th>Riga</th><th>Data</th><th>Corsa</th><th>Cat.</th><th>Paese</th><th>Tipo</th><th>Note</th></tr></thead>
+              <tbody>
+                {preview.map((p) => (
+                  <tr key={p.line}>
+                    <td>{p.line}</td><td>{p.date}</td><td>{p.name}</td><td>{p.category}</td><td>{p.country}</td>
+                    <td>{p.isStage ? `${p.nStages} tappe${p.prologue ? ' + prologo' : ''}` : 'un giorno'}</td>
+                    <td>{p.problems.length ? <span className="neg small">{p.problems.join('; ')}</span> : <span className="badge green">OK</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="gold" disabled={busy || !preview.some((p) => !p.problems.length)} onClick={doImport}>{busy ? 'Importo…' : 'Importa le corse pronte'}</button>
+            <button className="secondary" onClick={() => setPreview(null)}>Annulla</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Calendar({ reloadKey, initialSeason }) {
+  const [season, setSeason] = useState(initialSeason || new Date().getFullYear());
   const [races, setRaces] = useState(null);
+  useEffect(() => { if (initialSeason) setSeason(initialSeason); }, [initialSeason, reloadKey]);
   const [err, setErr] = useState(null);
   const [form, setForm] = useState({ name: '', category: '3', country: 'IT', start_date: '', is_stage_race: false });
 
   const load = () => q(supabase.from('races').select('*').eq('season', season).order('start_date')).then(setRaces).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, [season]);
+  useEffect(() => { load(); }, [season, reloadKey]);
 
   async function add(e) {
     e.preventDefault(); setErr(null);
@@ -184,6 +319,8 @@ function Calendar() {
 }
 
 function Admin({ profile }) {
+  const [reloadKey, setReloadKey] = useState(0);
+  const [importedSeason, setImportedSeason] = useState(null);
   if (!profile) return <div className="muted">Caricamento…</div>;
   if (!profile.is_admin) return <div className="alert err">Questa pagina è riservata all'amministratore del sito.</div>;
   return (
@@ -191,7 +328,8 @@ function Admin({ profile }) {
       <h1>Corridori e corse</h1>
       <p className="muted">Dati comuni a tutte le leghe: elenco dei corridori, calendario, vincitori e maglie. Li gestisce solo l'amministratore del sito.</p>
       <RidersImport />
-      <Calendar />
+      <RacesImport onDone={(season) => { setImportedSeason(season); setReloadKey((k) => k + 1); }} />
+      <Calendar reloadKey={reloadKey} initialSeason={importedSeason} />
     </>
   );
 }
