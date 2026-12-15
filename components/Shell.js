@@ -39,7 +39,8 @@ function Login() {
   return (
     <div className="container" style={{ maxWidth: 460 }}>
       <div className="hero">
-        <h1>FANTACICLISMO <span>MANAGERIALE</span></h1>
+        <h1>WHEEL <span>&amp;</span> DEAL</h1>
+        <div style={{ color: '#f2c14e', fontWeight: 700, letterSpacing: 1, fontSize: 13, marginBottom: 6 }}>THE CYCLING TEAM MANAGER GAME</div>
         <div>Schierare i corridori non basta: qui devi anche far quadrare i conti.</div>
       </div>
       <form className="card" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
@@ -55,7 +56,16 @@ function Login() {
           {mode !== 'reset' && <a href="#" onClick={(e) => { e.preventDefault(); setMode('reset'); }}>Password dimenticata</a>}
         </div>
       </form>
+      <Footer />
     </div>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="container small muted" style={{ paddingTop: 0, textAlign: 'center' }}>
+      Wheel &amp; Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l. I punteggi delle corse sono inseriti dal commissario di ogni lega.
+    </footer>
   );
 }
 
@@ -82,7 +92,7 @@ export default function Shell({ children }) {
   return (
     <>
       <header className="topbar">
-        <Link href="/" className="brand">FANTACICLISMO <span>MANAGERIALE</span></Link>
+        <Link href="/" className="brand">WHEEL <span>&amp;</span> DEAL</Link>
         <nav>
           <Link href="/">Le mie leghe</Link>
           {profile?.is_admin && <Link href="/admin">Corridori e corse</Link>}
@@ -91,6 +101,7 @@ export default function Shell({ children }) {
         </nav>
       </header>
       <main className="container">{typeof children === 'function' ? children({ session, profile }) : children}</main>
+      <Footer />
     </>
   );
 }
