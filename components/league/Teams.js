@@ -7,7 +7,8 @@ import { fmt, teamCash } from '@/lib/useLeague';
 
 const EMPTY = { name: '', manager_id: '', country: 'IT', sponsor_offer: 'prudente', sponsor_brand: '', tech_specialty: 'salita', tech_brand: '', primary: '#1E3A8A', secondary: '#FFFFFF' };
 
-export function TeamForm({ league, teams, members, initial, onDone }) {
+export function TeamForm({ league, teams, members, initial, onDone, isCommissioner, userId }) {
+  const core = isCommissioner || league.team_edit_open; // affiliazione e sponsor
   const [f, setF] = useState(initial ? {
     ...EMPTY, ...initial, manager_id: initial.manager_id || '',
     primary: initial.colors?.primary || EMPTY.primary, secondary: initial.colors?.secondary || EMPTY.secondary,
@@ -21,7 +22,7 @@ export function TeamForm({ league, teams, members, initial, onDone }) {
   async function save(e) {
     e.preventDefault(); setErr(null);
     const row = {
-      league_id: league.id, name: f.name.trim(), manager_id: f.manager_id || null, country: f.country,
+      league_id: league.id, name: f.name.trim(), manager_id: isCommissioner ? f.manager_id || null : initial?.manager_id ?? userId, country: f.country,
       sponsor_offer: f.sponsor_offer, sponsor_brand: f.sponsor_brand || null,
       tech_specialty: f.tech_specialty, tech_brand: f.tech_brand || null,
       colors: { primary: f.primary, secondary: f.secondary },
@@ -38,35 +39,35 @@ export function TeamForm({ league, teams, members, initial, onDone }) {
       <h3 style={{ marginTop: 0 }}>{initial ? `Modifica ${initial.name}` : 'Nuova squadra'}</h3>
       <div className="form">
         <label>Nome squadra (deve contenere lo sponsor)<input value={f.name} onChange={set('name')} required /></label>
-        <label>Manager
+        {isCommissioner && <label>Manager
           <select value={f.manager_id} onChange={set('manager_id')}>
             <option value="">— nessuno —</option>
             {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.profiles?.display_name}</option>)}
           </select>
-        </label>
+        </label>}
         <label>Nazione di affiliazione
-          <select value={f.country} onChange={set('country')}>
+          <select disabled={!core} value={f.country} onChange={set('country')}>
             {Object.entries(COUNTRIES).map(([k, c]) => <option key={k} value={k}>{c.flag} {c.nome}</option>)}
           </select>
         </label>
         <label>Offerta sponsor principale
-          <select value={f.sponsor_offer} onChange={(e) => setF({ ...f, sponsor_offer: e.target.value, sponsor_brand: '' })}>
+          <select disabled={!core} value={f.sponsor_offer} onChange={(e) => setF({ ...f, sponsor_offer: e.target.value, sponsor_brand: '' })}>
             <option value="prudente">Prudente</option><option value="equilibrata">Equilibrata</option><option value="ambiziosa">Ambiziosa</option>
           </select>
         </label>
         <label>Sponsor principale
-          <select value={f.sponsor_brand} onChange={set('sponsor_brand')}>
+          <select disabled={!core} value={f.sponsor_brand} onChange={set('sponsor_brand')}>
             <option value="">— scegli —</option>
             {SPONSOR_BRANDS[f.sponsor_offer].map((b) => <option key={b} value={b} disabled={takenSponsor.has(b)}>{b}{takenSponsor.has(b) ? ' (preso)' : ''}</option>)}
           </select>
         </label>
         <label>Specialità sponsor tecnico
-          <select value={f.tech_specialty} onChange={(e) => setF({ ...f, tech_specialty: e.target.value, tech_brand: '' })}>
+          <select disabled={!core} value={f.tech_specialty} onChange={(e) => setF({ ...f, tech_specialty: e.target.value, tech_brand: '' })}>
             <option value="salita">Salita</option><option value="volata">Volata</option><option value="crono">Crono</option><option value="classiche">Classiche</option>
           </select>
         </label>
         <label>Sponsor tecnico
-          <select value={f.tech_brand} onChange={set('tech_brand')}>
+          <select disabled={!core} value={f.tech_brand} onChange={set('tech_brand')}>
             <option value="">— scegli —</option>
             {TECH_BRANDS[f.tech_specialty].map((b) => <option key={b} value={b} disabled={takenTech.has(b)}>{b}{takenTech.has(b) ? ' (preso)' : ''}</option>)}
           </select>
@@ -74,6 +75,7 @@ export function TeamForm({ league, teams, members, initial, onDone }) {
         <label>Colore principale<input type="color" value={f.primary} onChange={set('primary')} /></label>
         <label>Colore secondario<input type="color" value={f.secondary} onChange={set('secondary')} /></label>
       </div>
+      {!core && <div className="alert warn">Affiliazione e sponsor si possono cambiare solo quando il commissario apre la finestra squadre. Nome e colori puoi cambiarli sempre.</div>}
       {err && <div className="alert err">{err}</div>}
       <div className="row" style={{ marginTop: 12 }}>
         <button className="gold">Salva</button>
@@ -84,12 +86,14 @@ export function TeamForm({ league, teams, members, initial, onDone }) {
 }
 
 export default function Teams(props) {
-  const { league, teams, members, ledger, contracts, isCommissioner, reload } = props;
+  const { league, teams, members, ledger, contracts, isCommissioner, reload, userId, myTeam } = props;
   const [editing, setEditing] = useState(null);
+  const canCreate = isCommissioner || (league.team_edit_open && !myTeam);
   return (
     <>
-      {isCommissioner && !editing && <button className="gold" onClick={() => setEditing('new')}>+ Nuova squadra</button>}
-      {editing && <TeamForm league={league} teams={teams} members={members} initial={editing === 'new' ? null : editing} onDone={() => { setEditing(null); reload(); }} />}
+      {!editing && canCreate && <button className="gold" onClick={() => setEditing('new')}>{isCommissioner ? '+ Nuova squadra' : '+ Crea la mia squadra'}</button>}
+      {!editing && !isCommissioner && !myTeam && !league.team_edit_open && <div className="alert warn">Non hai ancora una squadra. Potrai crearla quando il commissario apre la finestra squadre.</div>}
+      {editing && <TeamForm league={league} teams={teams} members={members} isCommissioner={isCommissioner} userId={userId} initial={editing === 'new' ? null : editing} onDone={() => { setEditing(null); reload(); }} />}
       <div className="grid" style={{ marginTop: 14 }}>
         {teams.map((t) => {
           const mgr = members.find((m) => m.user_id === t.manager_id)?.profiles?.display_name;
@@ -107,7 +111,7 @@ export default function Teams(props) {
                 <span className="badge">{n} corridori</span>
                 <span className="badge gold">Cassa {fmt(teamCash(ledger, t.id))} cr</span>
                 <span className="spacer" />
-                {isCommissioner && <button className="secondary" onClick={() => setEditing(t)}>Modifica</button>}
+                {(isCommissioner || t.manager_id === userId) && <button className="secondary" onClick={() => setEditing(t)}>Modifica</button>}
               </div>
             </div>
           );

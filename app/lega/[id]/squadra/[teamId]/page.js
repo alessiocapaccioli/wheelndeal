@@ -4,6 +4,8 @@ import { useParams } from 'next/navigation';
 import Shell from '@/components/Shell';
 import { useLeague, fmt, teamCash, teamPoints } from '@/lib/useLeague';
 import { COUNTRIES, WINDOWS } from '@/lib/rules';
+import { teamForecast } from '@/lib/calc';
+import { ForecastCard } from '@/components/league/Finance';
 
 const KIND = {
   cassa_iniziale: 'Cassa iniziale', stipendi: 'Stipendi', gestione: 'Costi di gestione', taglio: 'Taglio', stagista: 'Stagista',
@@ -47,6 +49,34 @@ function Team({ session }) {
           <span className="badge">Tecnico: {t.tech_brand || '—'} · {t.tech_specialty}</span>
         </div>
       </div>
+
+      <h2>Situazione economica</h2>
+      {(() => {
+        const f = teamForecast({ team: t, contracts, settings, season: league.season, cash: teamCash(ledger, t.id) });
+        return (
+          <>
+            <ForecastCard f={f} season={league.season} />
+            <h3>Costo dei contratti</h3>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Corridore</th><th>Contratto</th><th className="num">Stipendio</th><th className="num">Costo {league.season}</th><th className="num">Costo {league.season + 1}</th></tr></thead>
+                <tbody>
+                  {f.righe.sort((a, b) => b.ora - a.ora).map(({ c, ora, poi }) => (
+                    <tr key={c.id}>
+                      <td>{c.riders?.name} {c.status === 'cut' && <span className="badge red">tagliato</span>}{c.status === 'expired' && <span className="badge">svincolato</span>}</td>
+                      <td className="small">{c.start_season}–{c.start_season + c.years - 1}{c.joined_window !== 'inizio' && ` · ${WINDOWS[c.joined_window]}`}</td>
+                      <td className="num">{fmt(c.salary_current)}</td>
+                      <td className="num">{fmt(ora)}</td>
+                      <td className="num">{poi ? fmt(poi) : '—'}</td>
+                    </tr>
+                  ))}
+                  <tr><td colSpan={3}><b>Totale stipendi (con coefficiente ×{f.coeff})</b></td><td className="num"><b>{fmt(f.stipendiOra)}</b></td><td className="num"><b>{fmt(f.stipendiPoi)}</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </>
+        );
+      })()}
 
       <h2>Rosa</h2>
       <div className="table-wrap">

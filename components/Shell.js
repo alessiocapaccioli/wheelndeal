@@ -40,7 +40,7 @@ function Login() {
     <div className="container" style={{ maxWidth: 460 }}>
       <img src="/logo.jpg" alt="Wheel and Deal – fantasy cycling" className="login-logo" />
       <p className="tagline"><span>The cycling team manager game</span></p>
-      <p className="muted" style={{ textAlign: 'center', marginTop: -6 }}>Schierare i corridori non basta: qui devi anche far quadrare i conti.</p>
+      <p className="muted" style={{ textAlign: 'center', marginTop: -6 }}>Schierare i corridori non basta: qui devi anche far quadrare i conti. <Link href="/regolamento">Leggi il regolamento</Link></p>
       <form className="card" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
         <h2 style={{ margin: 0 }}>{mode === 'login' ? 'Accedi' : mode === 'signup' ? 'Crea un account' : 'Password dimenticata'}</h2>
         {mode === 'signup' && <label>Nome visualizzato<input value={name} onChange={(e) => setName(e.target.value)} required /></label>}
@@ -93,6 +93,7 @@ export default function Shell({ children }) {
         <Link href="/" className="brand"><img src="/wheel.png" alt="" />WHEEL <span>AND</span> DEAL</Link>
         <nav>
           <Link href="/">Le mie leghe</Link>
+          <Link href="/regolamento">Regolamento</Link>
           {profile?.is_admin && <Link href="/admin">Corridori e corse</Link>}
           <span className="who">{profile?.display_name}</span>
           <a href="#" onClick={(e) => { e.preventDefault(); supabase.auth.signOut(); }}>Esci</a>

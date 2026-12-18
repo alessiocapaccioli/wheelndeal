@@ -9,13 +9,17 @@ import Races from '@/components/league/Races';
 import Market from '@/components/league/Market';
 import Season from '@/components/league/Season';
 import Settings from '@/components/league/Settings';
+import Finance from '@/components/league/Finance';
+import RulesView from '@/components/RulesView';
 
 const TABS = [
   ['classifica', 'Classifica'],
   ['squadre', 'Squadre'],
+  ['finanze', 'Finanze'],
   ['corse', 'Corse'],
   ['mercato', 'Rose e mercato'],
   ['stagione', 'Stagione'],
+  ['regolamento', 'Regolamento'],
   ['impostazioni', 'Impostazioni'],
 ];
 
@@ -39,7 +43,9 @@ function League({ session }) {
       </div>
       {tab === 'classifica' && <Standings {...props} />}
       {tab === 'squadre' && <Teams {...props} />}
+      {tab === 'finanze' && <Finance {...props} />}
       {tab === 'corse' && <Races {...props} />}
+      {tab === 'regolamento' && <RulesView settings={data.settings} nTeams={data.teams.length} leagueName={data.league.name} />}
       {tab === 'mercato' && <Market {...props} />}
       {tab === 'stagione' && <Season {...props} />}
       {tab === 'impostazioni' && <Settings {...props} />}

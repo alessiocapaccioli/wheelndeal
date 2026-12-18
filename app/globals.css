@@ -143,3 +143,8 @@ tbody tr:hover td { background: #fff4c2; }
 .tagline span { background: linear-gradient(transparent 58%, var(--yellow) 58% 92%, transparent 92%); padding: 0 6px; }
 
 footer.container { padding-top: 0; text-align: center; }
+
+.rules ul { padding-left: 20px; }
+.rules li { margin: 4px 0; }
+a.btn { display: inline-block; }
+a.btn:hover { text-decoration: none; }

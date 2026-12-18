@@ -248,8 +248,13 @@ function RacesImport({ onDone }) {
 }
 
 function Calendar({ reloadKey, initialSeason }) {
-  const [season, setSeason] = useState(initialSeason || new Date().getFullYear());
+  const [season, setSeason] = useState(initialSeason || new Date().getFullYear() + 1);
   const [races, setRaces] = useState(null);
+  // all'apertura mostra l'ultima stagione che ha corse nel calendario
+  useEffect(() => {
+    if (initialSeason) return;
+    supabase.from('races').select('season').order('season', { ascending: false }).limit(1).then(({ data }) => { if (data?.[0]) setSeason(data[0].season); });
+  }, []);
   useEffect(() => { if (initialSeason) setSeason(initialSeason); }, [initialSeason, reloadKey]);
   const [err, setErr] = useState(null);
   const [form, setForm] = useState({ name: '', category: '3', country: 'IT', start_date: '', is_stage_race: false });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustedSalary, closeSeason, validateRoster } from '../lib/calc.js';
-import { DEFAULT_SETTINGS as S } from '../lib/rules.js';
+import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustment, closeSeason, validateRoster, teamForecast } from '../lib/calc.js';
+import { DEFAULT_SETTINGS as S, mergeSettings } from '../lib/rules.js';
 
 test('allocInt rispetta il montepremi', () => {
   assert.deepEqual(allocInt(100, S.ripartizione['7']), [30, 22, 16, 12, 9, 7, 4]);
@@ -72,12 +72,18 @@ test('costi dei contratti', () => {
   assert.equal(contractSeasonCost(c, 2030, S, 1), 0);
 });
 
-test('adeguamento con tetto del 30% (esempio Valdesi)', () => {
-  const c = { salary_initial: 80, salary_current: 80 };
-  const y1 = adjustedSalary(c, 'top10', S);
-  assert.equal(y1, 96);
-  assert.equal(adjustedSalary({ ...c, salary_current: y1 }, 'top10', S), 104);
-  assert.equal(adjustedSalary(c, 'resto', S), 80);
+test('adeguamento del regolamento (esempio 14 cr, 2500 punti)', () => {
+  assert.equal(adjustment({ salary_current: 14 }, 2500, S), 17); // 2500 / 140 = 17,86 -> 17
+  assert.equal(adjustment({ salary_current: 14 }, 2500, { ...S, adeguamento: { ...S.adeguamento, arrotondamento: 'su' } }), 18);
+  assert.equal(adjustment({ salary_current: 16 }, 9000, S), 0); // dalla soglia in su niente adeguamento
+  assert.equal(adjustment({ salary_current: 5 }, 30, S), 0);
+});
+
+test('regole vecchie unite a quelle nuove', () => {
+  const m = mergeSettings({ cassa_iniziale: 600, adeguamento: { top10: 0.2, top30: 0.1, cap_totale: 0.3 } });
+  assert.equal(m.cassa_iniziale, 600);
+  assert.deepEqual(m.adeguamento, S.adeguamento);
+  assert.equal(m.nazioni.IT.coeff, 1.15);
 });
 
 test('chiusura stagione', () => {
@@ -85,15 +91,30 @@ test('chiusura stagione', () => {
   const contracts = [
     { id: 'c1', team_id: 'T', rider_id: 1, salary_initial: 80, salary_current: 80, start_season: 2027, years: 3, status: 'active', joined_window: 'inizio' },
     { id: 'c2', team_id: 'T', rider_id: 2, salary_initial: 10, salary_current: 10, start_season: 2027, years: 1, status: 'active', joined_window: 'inizio' },
+    { id: 'c3', team_id: 'T', rider_id: 3, salary_initial: 14, salary_current: 14, start_season: 2027, years: 2, status: 'active', joined_window: 'inizio' },
   ];
-  const pts = new Map([[1, 500], [2, 10]]);
+  const pts = new Map([[1, 5000], [2, 10], [3, 2500]]);
   const out = closeSeason({ teams, contracts, settings: S, season: 2027, seasonPoints: pts });
   const tot = out.ledger.reduce((a, r) => a + r.amount, 0);
-  // entrate 210+70+35+22 = 337; uscite (90*1.15) + 45*1.15 = 155.25
-  assert.equal(Math.round(tot * 100) / 100, 337 - 155.25);
-  assert.equal(out.adjustments.length, 1);
-  assert.equal(out.adjustments[0].a, 96);
+  // entrate 210+70+35+22 = 337; uscite (104*1.15) + 45*1.15 = 171.35
+  assert.equal(Math.round(tot * 100) / 100, Math.round((337 - 171.35) * 100) / 100);
+  assert.equal(out.adjustments.length, 1); // solo c3: c1 è sopra la soglia
+  assert.equal(out.adjustments[0].a, 31);
   assert.equal(out.expiring.length, 1);
+});
+
+test('previsione finanziaria', () => {
+  const team = { id: 'T', country: 'XX', sponsor_offer: 'prudente', tech_brand: 'Trek' };
+  const contracts = [
+    { team_id: 'T', rider_id: 1, salary_current: 100, salary_initial: 100, start_season: 2027, years: 2, status: 'active', joined_window: 'inizio' },
+    { team_id: 'T', rider_id: 2, salary_current: 40, salary_initial: 40, start_season: 2027, years: 2, status: 'cut', cut_season: 2027, joined_window: 'inizio' },
+  ];
+  const f = teamForecast({ team, contracts, settings: S, season: 2027, cash: 500 });
+  assert.equal(f.stipendiOra, 126); // (100+40)*0.9
+  assert.equal(f.stipendiPoi, 108); // (100+20)*0.9
+  assert.equal(f.entrateFisse, 250 + 35 + 28);
+  assert.equal(f.cassaFine, 500 - 126 - 40.5 + 313);
+  assert.equal(f.disponibilePoi, f.cassaFine - (108 + 40.5));
 });
 
 test('controlli rosa', () => {

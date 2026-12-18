@@ -12,6 +12,7 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const [renew, setRenew] = useState({});
+  const [choice, setChoice] = useState({});
 
   useEffect(() => {
     if (!races.length) { setStages([]); return; }
@@ -55,7 +56,15 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
     setBusy(true); setErr(null);
     try {
       await q(supabase.from('ledger').insert(preview.ledger.map((r) => ({ ...r, league_id: league.id }))));
-      for (const a of preview.adjustments) await q(supabase.from('contracts').update({ salary_current: a.a }).eq('id', a.contract_id));
+      for (const a of preview.adjustments) {
+        const c = contracts.find((x) => x.id === a.contract_id);
+        if (choice[a.contract_id] === 'svincola') {
+          // svincolo senza penale: il contratto finisce con questa stagione
+          await q(supabase.from('contracts').update({ status: 'expired', years: season - c.start_season + 1 }).eq('id', a.contract_id));
+        } else {
+          await q(supabase.from('contracts').update({ salary_current: a.a }).eq('id', a.contract_id));
+        }
+      }
       setPreview(null);
       reload();
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
@@ -170,8 +179,27 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
               </table>
             </div>
             <h3>Adeguamenti dei pluriennali</h3>
+            <p className="small muted">Solo per i corridori pagati meno di {settings.adeguamento.soglia} cr: aumento = punti ÷ (stipendio × {settings.adeguamento.divisore}). La squadra può rifiutare e svincolare il corridore senza penale.</p>
             {preview.adjustments.length ? (
-              <ul className="small">{preview.adjustments.map((a) => <li key={a.contract_id}>{riderName(a.rider_id)}: {fmt(a.da)} → <b>{fmt(a.a)}</b> ({a.band === 'top10' ? 'primo 10%' : 'tra 10% e 30%'})</li>)}</ul>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>Corridore</th><th>Squadra</th><th className="num">Punti</th><th className="num">Stipendio</th><th>Decisione</th></tr></thead>
+                  <tbody>
+                    {preview.adjustments.map((a) => (
+                      <tr key={a.contract_id}>
+                        <td>{riderName(a.rider_id)}</td><td>{teamName(a.team_id)}</td><td className="num">{fmt(a.punti)}</td>
+                        <td className="num">{fmt(a.da)} → <b>{fmt(a.a)}</b></td>
+                        <td>
+                          <select value={choice[a.contract_id] || 'adegua'} onChange={(e) => setChoice({ ...choice, [a.contract_id]: e.target.value })}>
+                            <option value="adegua">Adegua il contratto</option>
+                            <option value="svincola">Svincola senza penale</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : <p className="small muted">Nessun adeguamento.</p>}
             <div className="row">
               <button className="gold" disabled={busy} onClick={confirmClose}>Conferma la chiusura</button>
@@ -206,7 +234,7 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
               </table>
             </div>
           )}
-          <p className="small muted">Lo stipendio proposto segue la fascia di rendimento: +60% primo 10%, +30% fino al 30%, +10% fino al 60%, −10% gli altri; per i neopro sconto del 20%.</p>
+          <p className="small muted">Il rinnovo parte dallo stipendio attuale: modificalo se all'asta di inizio stagione è stato concordato un importo diverso. "Lascia andare" rimette il corridore tra gli svincolati.</p>
           {isCommissioner && <button onClick={nextSeason}>Passa alla stagione {season + 1}</button>}
         </div>
       )}

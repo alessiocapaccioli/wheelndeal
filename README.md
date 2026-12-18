@@ -27,7 +27,7 @@ Wheel & Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l
 
 ## Messa online
 
-1. Supabase: eseguire in ordine `01_schema.sql`, `02_aggiornamento.sql` e `03_permessi.sql`.
+1. Supabase: eseguire in ordine i file da `01_schema.sql` a `04_manager.sql`.
 2. Vercel: importare questo repository e impostare le variabili
    `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 3. Supabase → Authentication → URL Configuration: mettere l'indirizzo del sito Vercel in **Site URL**.

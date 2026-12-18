@@ -2,19 +2,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase, q } from '@/lib/supabase';
 import { readTable, findCol, norm, toNumber, yes, fetchAll, downloadCsv } from '@/lib/excel';
-import { validateRoster } from '@/lib/calc';
+import { validateRoster, plannedSpend } from '@/lib/calc';
 import { COUNTRIES, WINDOWS } from '@/lib/rules';
-import { fmt } from '@/lib/useLeague';
+import { fmt, teamCash } from '@/lib/useLeague';
 
 const WINDOW_BY_NAME = { inizio: 'inizio', giro: 'giro', tour: 'tour', vuelta: 'vuelta', '': 'inizio' };
 
-export default function Market({ league, settings, teams, contracts, isCommissioner, reload }) {
+export default function Market({ league, settings, teams, contracts, ledger, isCommissioner, reload, userId, myTeam }) {
+  const canManage = isCommissioner || (league.market_open && !!myTeam);
+  const canEditTeam = (t) => isCommissioner || (league.market_open && t.manager_id === userId);
   const [riders, setRiders] = useState(null);
   const [err, setErr] = useState(null);
   const [msg, setMsg] = useState(null);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [manual, setManual] = useState({ team_id: '', rider: '', salary: 1, years: 1, is_neopro: false, is_stagiaire: false, joined_window: 'inizio' });
+  const [manual, setManual] = useState({ team_id: '', rider: '', salary: 1, years: 1, is_neopro: false, is_stagiaire: false, joined_window: league.market_window || 'inizio' });
 
   useEffect(() => { fetchAll('riders', 'id,name,nationality,birth_date,pro_team').then(setRiders).catch((e) => setErr(e.message)); }, []);
   const ridersById = useMemo(() => new Map((riders || []).map((r) => [r.id, r])), [riders]);
@@ -93,11 +95,19 @@ export default function Market({ league, settings, teams, contracts, isCommissio
     e.preventDefault(); setErr(null);
     const rider = ridersByName.get(norm(manual.rider));
     if (!rider) return setErr('Corridore non trovato: scegli un nome dall\'elenco.');
+    const teamId = isCommissioner ? manual.team_id : myTeam?.id;
+    if (!teamId) return setErr('Scegli la squadra.');
+    const team = teams.find((t) => t.id === teamId);
+    const coeff = settings.nazioni[team.country]?.coeff ?? 1;
+    const win = isCommissioner ? manual.joined_window : league.market_window;
+    const costo = Number(manual.salary) * (settings.pro_rata_finestre?.[win] ?? 1) * coeff;
+    const margine = teamCash(ledger, teamId) - plannedSpend(contracts.filter((c) => c.team_id === teamId), settings, league.season, coeff);
+    if (!isCommissioner && costo > margine) return setErr(`Crediti insufficienti: questo ingaggio costa ${fmt(costo)} cr quest'anno, il margine disponibile è ${fmt(margine)} cr.`);
     try {
       await q(supabase.from('contracts').insert({
-        league_id: league.id, team_id: manual.team_id, rider_id: rider.id,
+        league_id: league.id, team_id: teamId, rider_id: rider.id,
         salary_initial: Number(manual.salary), salary_current: Number(manual.salary), start_season: league.season,
-        years: manual.is_neopro ? 2 : Number(manual.years), is_neopro: manual.is_neopro, is_stagiaire: manual.is_stagiaire, joined_window: manual.joined_window,
+        years: manual.is_neopro ? 2 : Number(manual.years), is_neopro: manual.is_neopro, is_stagiaire: isCommissioner && manual.is_stagiaire, joined_window: win,
       }));
       setManual({ ...manual, rider: '' });
       setMsg(`${rider.name} aggiunto.`);
@@ -108,10 +118,10 @@ export default function Market({ league, settings, teams, contracts, isCommissio
   async function cut(c) {
     const tagli = contracts.filter((x) => x.team_id === c.team_id && x.status === 'cut' && x.cut_season === league.season).length;
     if (tagli >= settings.tagli_max_stagione) return setErr(`Questa squadra ha già fatto ${tagli} tagli in stagione (massimo ${settings.tagli_max_stagione}).`);
-    const win = window.prompt('In quale finestra avviene il taglio? Scrivi: giro, tour o vuelta', 'giro');
-    if (!win || !['giro', 'tour', 'vuelta'].includes(win.trim().toLowerCase())) return;
+    if (!window.confirm(`Tagliare ${c.riders?.name}? Lo stipendio di quest'anno resta da pagare, e degli anni successivi si paga il ${Math.round((settings.taglio_quota_anni_successivi ?? 0.5) * 100)}%.`)) return;
+    const win = league.market_window === 'inizio' ? 'giro' : league.market_window;
     try {
-      await q(supabase.from('contracts').update({ status: 'cut', cut_season: league.season, cut_window: win.trim().toLowerCase() }).eq('id', c.id));
+      await q(supabase.from('contracts').update({ status: 'cut', cut_season: league.season, cut_window: win }).eq('id', c.id));
       reload();
     } catch (e) { setErr(e.message); }
   }
@@ -165,16 +175,21 @@ export default function Market({ league, settings, teams, contracts, isCommissio
         </div>
       )}
 
-      {isCommissioner && (
+      <div className={`alert ${league.market_open ? 'ok' : 'warn'}`}>
+        {league.market_open ? `Mercato aperto · ${WINDOWS[league.market_window]}. ` : 'Mercato chiuso. '}
+        {isCommissioner ? 'Tu come commissario puoi sempre modificare tutte le rose.' : league.market_open ? (myTeam ? 'Puoi aggiungere e tagliare i corridori della tua squadra.' : 'Crea prima la tua squadra nella scheda Squadre.') : 'Le rose si possono modificare quando il commissario apre il mercato.'}
+      </div>
+      {canManage && (
         <form className="card" onSubmit={addManual}>
-          <h3 style={{ marginTop: 0 }}>Aggiungi un contratto</h3>
+          <h3 style={{ marginTop: 0 }}>{isCommissioner ? 'Aggiungi un contratto' : `Ingaggia un corridore per ${myTeam?.name}`}</h3>
+          {!isCommissioner && <p className="small muted">Inserisci lo stipendio concordato all'asta. Tutti i movimenti sono visibili agli altri manager e il commissario può correggerli.</p>}
           <div className="form">
-            <label>Squadra
+            {isCommissioner && <label>Squadra
               <select value={manual.team_id} onChange={(e) => setManual({ ...manual, team_id: e.target.value })} required>
                 <option value="">— scegli —</option>
                 {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
-            </label>
+            </label>}
             <label>Corridore
               <input list="riders-list" value={manual.rider} onChange={(e) => setManual({ ...manual, rider: e.target.value })} placeholder="Scrivi il nome…" required />
             </label>
@@ -184,13 +199,13 @@ export default function Market({ league, settings, teams, contracts, isCommissio
                 <option value={1}>1</option><option value={2}>2</option><option value={3}>3</option>
               </select>
             </label>
-            <label>Finestra
+            {isCommissioner && <label>Finestra
               <select value={manual.joined_window} onChange={(e) => setManual({ ...manual, joined_window: e.target.value })}>
                 {Object.entries(WINDOWS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
-            </label>
+            </label>}
             <label style={{ flexDirection: 'row', alignItems: 'center' }}><input type="checkbox" checked={manual.is_neopro} onChange={(e) => setManual({ ...manual, is_neopro: e.target.checked })} /> Neopro (2 anni)</label>
-            <label style={{ flexDirection: 'row', alignItems: 'center' }}><input type="checkbox" checked={manual.is_stagiaire} onChange={(e) => setManual({ ...manual, is_stagiaire: e.target.checked })} /> Stagista</label>
+            {isCommissioner && <label style={{ flexDirection: 'row', alignItems: 'center' }}><input type="checkbox" checked={manual.is_stagiaire} onChange={(e) => setManual({ ...manual, is_stagiaire: e.target.checked })} /> Stagista</label>}
             <button className="gold">Aggiungi</button>
           </div>
           <datalist id="riders-list">
@@ -214,7 +229,7 @@ export default function Market({ league, settings, teams, contracts, isCommissio
             {mine.length > 0 && (
               <div className="table-wrap" style={{ marginTop: 8 }}>
                 <table>
-                  <thead><tr><th>Corridore</th><th className="num">Stipendio</th><th>Contratto</th><th>Note</th>{isCommissioner && <th></th>}</tr></thead>
+                  <thead><tr><th>Corridore</th><th className="num">Stipendio</th><th>Contratto</th><th>Note</th>{canEditTeam(t) && <th></th>}</tr></thead>
                   <tbody>
                     {mine.map((c) => (
                       <tr key={c.id} style={c.status !== 'active' ? { opacity: 0.55 } : null}>
@@ -227,10 +242,10 @@ export default function Market({ league, settings, teams, contracts, isCommissio
                           {c.status === 'expired' && <span className="badge">scaduto</span>}
                           {c.joined_window && c.joined_window !== 'inizio' && <span className="muted"> arrivato: {WINDOWS[c.joined_window]}</span>}
                         </td>
-                        {isCommissioner && (
+                        {canEditTeam(t) && (
                           <td className="row" style={{ justifyContent: 'flex-end' }}>
                             {c.status === 'active' && <button className="secondary" onClick={() => cut(c)}>Taglia</button>}
-                            <button className="secondary" onClick={() => remove(c)} title="Elimina (correzione errori)">✕</button>
+                            {isCommissioner && <button className="secondary" onClick={() => remove(c)} title="Elimina (correzione errori)">✕</button>}
                           </td>
                         )}
                       </tr>
