@@ -5,6 +5,7 @@ import { readTable, findCol, norm, toNumber, yes, fetchAll, downloadCsv } from '
 import { validateRoster, plannedSpend } from '@/lib/calc';
 import { COUNTRIES, WINDOWS } from '@/lib/rules';
 import { fmt, teamCash } from '@/lib/useLeague';
+import Flag from '@/components/Flag';
 
 const WINDOW_BY_NAME = { inizio: 'inizio', giro: 'giro', tour: 'tour', vuelta: 'vuelta', '': 'inizio' };
 
@@ -221,7 +222,7 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
         return (
           <div key={t.id} className="card">
             <div className="row">
-              <span className="flag">{COUNTRIES[t.country]?.flag}</span><h3 style={{ margin: 0 }}>{t.name}</h3>
+              <Flag code={t.country} size={18} /><h3 style={{ margin: 0 }}>{t.name}</h3>
               <span className="badge">{v.n} corridori</span><span className="badge">{v.under25} under 25</span>
               <span className="badge gold">Monte ingaggi {fmt(mine.filter((c) => c.status === 'active' && !c.is_stagiaire).reduce((s, c) => s + Number(c.salary_current), 0) * coeff)} cr</span>
             </div>

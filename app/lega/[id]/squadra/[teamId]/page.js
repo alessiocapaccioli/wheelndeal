@@ -6,6 +6,8 @@ import { useLeague, fmt, teamCash, teamPoints } from '@/lib/useLeague';
 import { COUNTRIES, WINDOWS } from '@/lib/rules';
 import { teamForecast } from '@/lib/calc';
 import { ForecastCard } from '@/components/league/Finance';
+import Flag from '@/components/Flag';
+import BikeArt from '@/components/BikeArt';
 
 const KIND = {
   cassa_iniziale: 'Cassa iniziale', stipendi: 'Stipendi', gestione: 'Costi di gestione', taglio: 'Taglio', stagista: 'Stagista',
@@ -39,9 +41,14 @@ function Team({ session }) {
           <div style={{ width: 54, height: 54, borderRadius: 12, background: `linear-gradient(135deg, ${s2} 50%, ${p} 50%)`, border: '2px solid #fff' }} />
           <div>
             <h1 style={{ margin: 0 }}>{t.name}</h1>
-            <div>{COUNTRIES[t.country]?.flag} {COUNTRIES[t.country]?.nome} · coeff. ×{settings.nazioni[t.country]?.coeff} · Manager: {mgr || '—'}</div>
+            <div><Flag code={t.country} /> {COUNTRIES[t.country]?.nome} · coeff. ×{settings.nazioni[t.country]?.coeff} · Manager: {mgr || '—'}</div>
           </div>
         </div>
+        {t.tech_specialty && (
+          <div style={{ background: 'rgba(255,255,255,0.92)', borderRadius: 8, padding: '6px 10px', margin: '14px 0 0', maxWidth: 420 }}>
+            <BikeArt specialty={t.tech_specialty} primary={p} secondary={s2} brand={t.tech_brand || ''} width={400} />
+          </div>
+        )}
         <div className="row" style={{ marginTop: 14 }}>
           <span className="badge gold">Cassa {fmt(teamCash(ledger, t.id))} cr</span>
           <span className="badge">Punti {league.season}: {fmt(teamPoints(entries, t.id))}</span>

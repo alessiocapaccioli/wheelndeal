@@ -148,3 +148,15 @@ footer.container { padding-top: 0; text-align: center; }
 .rules li { margin: 4px 0; }
 a.btn { display: inline-block; }
 a.btn:hover { text-decoration: none; }
+
+/* testo del regolamento ufficiale */
+.doc { line-height: 1.55; }
+.doc h1 { font-size: 26px; margin: 26px 0 10px; }
+.doc h1:first-child { margin-top: 0; }
+.doc h2 { font-size: 20px; }
+.doc img { height: 16px; width: auto; vertical-align: -3px; margin-right: 6px; border: 1px solid #ccc; }
+.doc .table-wrap { margin: 10px 0 14px; box-shadow: 3px 3px 0 var(--ink); }
+.doc td, .doc th { font-size: 13px; }
+.doc blockquote { margin: 8px 0; padding: 8px 12px; background: #fff4c2; border-left: 4px solid var(--yellow); }
+.flagimg { height: 15px; width: auto; vertical-align: -2px; border: 1px solid #bbb; border-radius: 2px; }
+.doc td:first-child { white-space: nowrap; }

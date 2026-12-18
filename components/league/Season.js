@@ -4,6 +4,7 @@ import { supabase, q } from '@/lib/supabase';
 import { closeSeason, countWins } from '@/lib/calc';
 import { COUNTRIES } from '@/lib/rules';
 import { fmt, sum } from '@/lib/useLeague';
+import Flag from '@/components/Flag';
 
 export default function Season({ league, settings, teams, contracts, ledger, races, entries, isCommissioner, reload }) {
   const season = league.season;
@@ -133,7 +134,7 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
                 const sp = settings.sponsor_principale[t.sponsor_offer];
                 return (
                   <tr key={t.id}>
-                    <td>{COUNTRIES[t.country]?.flag} {t.name}</td>
+                    <td><Flag code={t.country} /> {t.name}</td>
                     <td>{t.sponsor_brand} <span className="muted small">({t.sponsor_offer}, +{sp?.bonus || 0} cr)</span></td>
                     <td className="small">{sp?.obiettivo}</td>
                     <td className="num">{stages ? wins.get(t.id) : '…'}</td>

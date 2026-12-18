@@ -45,7 +45,7 @@ function League({ session }) {
       {tab === 'squadre' && <Teams {...props} />}
       {tab === 'finanze' && <Finance {...props} />}
       {tab === 'corse' && <Races {...props} />}
-      {tab === 'regolamento' && <RulesView settings={data.settings} nTeams={data.teams.length} leagueName={data.league.name} />}
+      {tab === 'regolamento' && <RulesView settings={data.settings} leagueName={data.league.name} />}
       {tab === 'mercato' && <Market {...props} />}
       {tab === 'stagione' && <Season {...props} />}
       {tab === 'impostazioni' && <Settings {...props} />}

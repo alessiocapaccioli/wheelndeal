@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { COUNTRIES } from '@/lib/rules';
 import { fmt, teamCash, sum } from '@/lib/useLeague';
 import { teamForecast } from '@/lib/calc';
+import Flag from '@/components/Flag';
 
 const cls = (n) => (n >= 0 ? 'pos' : 'neg');
 
@@ -66,7 +67,7 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
           <tbody>
             {rows.map(({ t, cash, premi, f }) => (
               <tr key={t.id}>
-                <td><span className="flag">{COUNTRIES[t.country]?.flag}</span> <Link href={`/lega/${league.id}/squadra/${t.id}`}>{t.name}</Link></td>
+                <td><Flag code={t.country} /> <Link href={`/lega/${league.id}/squadra/${t.id}`}>{t.name}</Link></td>
                 <td className="num"><b>{fmt(cash)}</b></td>
                 <td className="num pos">+{fmt(premi)}</td>
                 <td className="num neg">{fmt(-(f.stipendiOra + f.gestione))}</td>

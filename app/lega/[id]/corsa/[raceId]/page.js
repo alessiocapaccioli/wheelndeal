@@ -7,6 +7,7 @@ import { supabase, q } from '@/lib/supabase';
 import { useLeague, fmt, sum } from '@/lib/useLeague';
 import { computeRaceLedger, distributePrizes } from '@/lib/calc';
 import { CATEGORY_LABEL, COUNTRIES } from '@/lib/rules';
+import Flag from '@/components/Flag';
 
 function LineupEditor({ team, roster, existing, max, onSave, readOnly }) {
   const init = Object.fromEntries(existing.map((e) => [e.rider_id, String(e.points)]));
@@ -23,7 +24,7 @@ function LineupEditor({ team, roster, existing, max, onSave, readOnly }) {
   return (
     <div className="card">
       <div className="row">
-        <span className="flag">{COUNTRIES[team.country]?.flag}</span><h3 style={{ margin: 0 }}>{team.name}</h3>
+        <Flag code={team.country} size={18} /><h3 style={{ margin: 0 }}>{team.name}</h3>
         <span className={`badge ${count === max ? 'green' : ''}`}>{count}/{max} schierati</span>
         <span className="badge gold">{fmt(total)} punti</span>
         <span className="spacer" />

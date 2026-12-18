@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { supabase, q } from '@/lib/supabase';
 import { COUNTRIES, SPONSOR_BRANDS, TECH_BRANDS } from '@/lib/rules';
 import { fmt, teamCash } from '@/lib/useLeague';
+import Flag from '@/components/Flag';
+import BikeArt from '@/components/BikeArt';
 
 const EMPTY = { name: '', manager_id: '', country: 'IT', sponsor_offer: 'prudente', sponsor_brand: '', tech_specialty: 'salita', tech_brand: '', primary: '#1E3A8A', secondary: '#FFFFFF' };
 
@@ -75,6 +77,7 @@ export function TeamForm({ league, teams, members, initial, onDone, isCommission
         <label>Colore principale<input type="color" value={f.primary} onChange={set('primary')} /></label>
         <label>Colore secondario<input type="color" value={f.secondary} onChange={set('secondary')} /></label>
       </div>
+      <div style={{ marginTop: 10 }}><div className="small muted">Anteprima della bici</div><BikeArt specialty={f.tech_specialty} primary={f.primary} secondary={f.secondary} brand={f.tech_brand} width={300} /></div>
       {!core && <div className="alert warn">Affiliazione e sponsor si possono cambiare solo quando il commissario apre la finestra squadre. Nome e colori puoi cambiarli sempre.</div>}
       {err && <div className="alert err">{err}</div>}
       <div className="row" style={{ marginTop: 12 }}>
@@ -101,9 +104,10 @@ export default function Teams(props) {
           return (
             <div key={t.id} className="card teamcard" style={{ borderLeftColor: t.colors?.primary || '#0b1e5b' }}>
               <div className="row">
-                <span className="flag">{COUNTRIES[t.country]?.flag}</span>
+                <Flag code={t.country} size={18} />
                 <Link href={`/lega/${league.id}/squadra/${t.id}`} className="kpi" style={{ fontSize: 18 }}>{t.name}</Link>
               </div>
+              {t.tech_specialty && <div style={{ margin: '4px 0' }}><BikeArt specialty={t.tech_specialty} primary={t.colors?.primary || '#1343a7'} secondary={t.colors?.secondary || '#ffffff'} brand={t.tech_brand || ''} width={240} /></div>}
               <div className="muted small">Manager: {mgr || '—'}</div>
               <div className="small">Sponsor: <b>{t.sponsor_brand || '—'}</b> ({t.sponsor_offer})</div>
               <div className="small">Tecnico: <b>{t.tech_brand || '—'}</b> · {t.tech_specialty}</div>

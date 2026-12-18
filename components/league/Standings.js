@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { COUNTRIES } from '@/lib/rules';
 import { fmt, teamCash, teamPoints } from '@/lib/useLeague';
 import { plannedSpend } from '@/lib/calc';
+import Flag from '@/components/Flag';
 
 export default function Standings({ league, settings, teams, contracts, ledger, entries }) {
   if (!teams.length) return <div className="card muted">Nessuna squadra ancora. Il commissario le crea nella scheda Squadre.</div>;
@@ -28,7 +29,7 @@ export default function Standings({ league, settings, teams, contracts, ledger, 
             {byPoints.map((r, i) => (
               <tr key={r.t.id}>
                 <td>{i + 1}</td>
-                <td><span className="flag">{COUNTRIES[r.t.country]?.flag}</span> <Link href={`/lega/${league.id}/squadra/${r.t.id}`}>{r.t.name}</Link></td>
+                <td><Flag code={r.t.country} /> <Link href={`/lega/${league.id}/squadra/${r.t.id}`}>{r.t.name}</Link></td>
                 <td className="num"><b>{fmt(r.punti)}</b></td>
                 <td className="num">{r.rosa}</td>
               </tr>
@@ -44,7 +45,7 @@ export default function Standings({ league, settings, teams, contracts, ledger, 
             {byCash.map((r, i) => (
               <tr key={r.t.id}>
                 <td>{i + 1}</td>
-                <td><span className="flag">{COUNTRIES[r.t.country]?.flag}</span> {r.t.name}</td>
+                <td><Flag code={r.t.country} /> {r.t.name}</td>
                 <td className="num"><b>{fmt(r.cassa)}</b></td>
                 <td className="num">{fmt(r.spesa)}</td>
                 <td className={`num ${r.cassa - r.spesa >= 0 ? 'pos' : 'neg'}`}>{fmt(r.cassa - r.spesa)}</td>

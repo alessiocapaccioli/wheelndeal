@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { supabase, q } from '@/lib/supabase';
 import { DEFAULT_SETTINGS, COUNTRIES, CATEGORY_LABEL, WINDOWS } from '@/lib/rules';
+import Flag from '@/components/Flag';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const getIn = (o, path) => path.reduce((a, k) => (a == null ? a : a[k]), o);
@@ -136,7 +137,7 @@ function RulesForm({ league, settings, reload, readOnly }) {
             <tbody>
               {Object.entries(COUNTRIES).map(([k, c]) => (
                 <tr key={k}>
-                  <td>{c.flag} {c.nome}</td>
+                  <td><Flag code={k} /> {c.nome}</td>
                   {[['coeff', 0.01], ['fisso', 1], ['bonus_vittoria', 1]].map(([f, st]) => (
                     <td key={f}><input type="number" step={st} style={{ width: 90 }} disabled={readOnly} value={draft.nazioni?.[k]?.[f] ?? ''} onChange={(e) => setDraft(setIn(draft, ['nazioni', k, f], Number(e.target.value)))} /></td>
                   ))}
