@@ -11,10 +11,10 @@ export function ForecastCard({ f, season }) {
   return (
     <div className="grid">
       <div className="card">
-        <div className="muted small">Stagione {season} · da addebitare a fine anno</div>
+        <div className="muted small">Stagione {season} · già scalato dalla cassa</div>
         <div className="kpi">{fmt(-(f.stipendiOra + f.gestione))} cr</div>
         <div className="small">Stipendi {fmt(f.stipendiOra)} + gestione {fmt(f.gestione)} (coeff. ×{f.coeff})</div>
-        <div className="small">Entrate fisse attese dagli sponsor: <b className="pos">+{fmt(f.entrateFisse)}</b></div>
+        <div className="small">Sponsor in arrivo a fine anno: <b className="pos">+{fmt(f.entrateFisse)}</b></div>
       </div>
       <div className="card">
         <div className="muted small">Cassa prevista a fine {season}</div>
@@ -36,9 +36,13 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
   const season = league.season;
   const rows = teams.map((t) => {
     const cash = teamCash(ledger, t.id);
-    const mine = ledger.filter((l) => l.team_id === t.id && l.season === season);
+    const all = ledger.filter((l) => l.team_id === t.id);
+    const mine = all.filter((l) => l.season === season);
     return {
       t, cash,
+      inizio: sum(all.filter((l) => l.season < season || (l.season === season && l.kind === 'cassa_iniziale')), (l) => l.amount),
+      gestione: sum(mine.filter((l) => l.kind === 'gestione'), (l) => l.amount),
+      contratti: sum(mine.filter((l) => ['stipendi', 'stagista', 'taglio'].includes(l.kind)), (l) => l.amount),
       premi: sum(mine.filter((l) => ['premio_corsa', 'bonus_nazionale', 'bonus_speciale_nazionale', 'bonus_tecnico', 'bonus_maglia'].includes(l.kind)), (l) => l.amount),
       f: teamForecast({ team: t, contracts, settings, season, cash }),
     };
@@ -47,7 +51,7 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
   return (
     <>
       <p className="small muted">
-        Cassa attuale e previsione di ogni squadra. Stipendi e costi di gestione si addebitano alla chiusura della stagione; le entrate fisse degli sponsor arrivano anch'esse a fine anno.
+        Cassa attuale e previsione di ogni squadra. Stipendi e costi di gestione sono scalati subito: a inizio stagione e a ogni ingaggio. Premi e bonus delle corse arrivano dopo ogni corsa; le parti fisse degli sponsor a fine anno, per la stagione successiva.
         Gli adeguamenti dei pluriennali si calcolano a fine stagione e non sono ancora compresi. Clicca su una squadra per vedere tutti i movimenti.
       </p>
       <div className="table-wrap">
@@ -55,22 +59,26 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
           <thead>
             <tr>
               <th>Squadra</th>
+              <th className="num">Cassa iniziale {season}</th>
+              <th className="num">Gestione</th>
+              <th className="num">Contratti</th>
+              <th className="num">Premi e bonus</th>
               <th className="num">Cassa attuale</th>
-              <th className="num">Premi e bonus {season}</th>
-              <th className="num">Costi {season}</th>
-              <th className="num">Sponsor fissi</th>
+              <th className="num">Sponsor fissi (fine anno)</th>
               <th className="num">Cassa prevista fine {season}</th>
               <th className="num">Impegni {season + 1}</th>
               <th className="num">Disponibile {season + 1}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ t, cash, premi, f }) => (
+            {rows.map(({ t, cash, inizio, gestione, contratti, premi, f }) => (
               <tr key={t.id}>
                 <td><Flag code={t.country} /> <Link href={`/lega/${league.id}/squadra/${t.id}`}>{t.name}</Link></td>
-                <td className="num"><b>{fmt(cash)}</b></td>
+                <td className="num">{fmt(inizio)}</td>
+                <td className="num neg">{fmt(gestione)}</td>
+                <td className="num neg">{fmt(contratti)}</td>
                 <td className="num pos">+{fmt(premi)}</td>
-                <td className="num neg">{fmt(-(f.stipendiOra + f.gestione))}</td>
+                <td className="num"><b>{fmt(cash)}</b></td>
                 <td className="num pos">+{fmt(f.entrateFisse)}</td>
                 <td className={`num ${cls(f.cassaFine)}`}><b>{fmt(f.cassaFine)}</b></td>
                 <td className="num neg">{fmt(-f.impegniPoi)}</td>

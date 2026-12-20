@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustment, closeSeason, validateRoster, teamForecast } from '../lib/calc.js';
+import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustment, closeSeason, validateRoster, teamForecast, seasonChargeRows, orderSeasonRows } from '../lib/calc.js';
 import { DEFAULT_SETTINGS as S, mergeSettings } from '../lib/rules.js';
 
 test('allocInt rispetta il montepremi', () => {
@@ -113,8 +113,13 @@ test('previsione finanziaria', () => {
   assert.equal(f.stipendiOra, 126); // (100+40)*0.9
   assert.equal(f.stipendiPoi, 108); // (100+20)*0.9
   assert.equal(f.entrateFisse, 250 + 35 + 28);
-  assert.equal(f.cassaFine, 500 - 126 - 40.5 + 313);
+  assert.equal(f.cassaFine, 500 + 313); // la cassa ha già scalato i costi dell'anno
   assert.equal(f.disponibilePoi, f.cassaFine - (108 + 40.5));
+  const v = seasonChargeRows({ teams: [team], contracts, settings: S, season: 2027 });
+  assert.equal(v.filter((r) => r.kind === 'stipendi').reduce((a, r) => a + r.amount, 0), -126);
+  assert.equal(v.find((r) => r.kind === 'gestione').amount, -40.5);
+  const ord = orderSeasonRows([{ kind: 'premio_corsa', created_at: '2027-03-10' }, { kind: 'cassa_iniziale', created_at: '2027-01-02' }, ...v], '2027-01-02');
+  assert.deepEqual(ord.map((r) => r.kind), ['cassa_iniziale', 'gestione', 'stipendi', 'stipendi', 'premio_corsa']);
 });
 
 test('controlli rosa', () => {

@@ -120,7 +120,7 @@ function Team({ session }) {
               return (
                 <tr key={m.id}>
                   <td>{m.season}</td>
-                  <td>{KIND[m.kind] || m.kind}{m.race_id && <div className="muted small">{raceName(m.race_id) || ''}</div>}</td>
+                  <td>{m.virtual && m.kind === 'stipendi' ? 'Contratto' : KIND[m.kind] || m.kind}{m.race_id && <div className="muted small">{raceName(m.race_id) || ''}</div>}</td>
                   <td className="small">{m.note}</td>
                   <td className={`num ${m.amount >= 0 ? 'pos' : 'neg'}`}>{m.amount >= 0 ? '+' : ''}{fmt(m.amount)}</td>
                   <td className="num">{fmt(run)}</td>
