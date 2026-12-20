@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { supabase, configured } from '@/lib/supabase';
 import { useAuth } from '@/lib/useAuth';
+import Logo, { LogoMark, IrideStripe } from '@/components/Logo';
 
 function Login() {
   const [mode, setMode] = useState('login');
@@ -38,8 +39,7 @@ function Login() {
 
   return (
     <div className="container" style={{ maxWidth: 460 }}>
-      <img src="/logo.jpg" alt="Wheel and Deal – fantasy cycling" className="login-logo" />
-      <p className="tagline"><span>The cycling team manager game</span></p>
+      <div style={{ margin: '10px 0 18px' }}><Logo size={140} /></div>
       <p className="muted" style={{ textAlign: 'center', marginTop: -6 }}>Schierare i corridori non basta: qui devi anche far quadrare i conti. <Link href="/regolamento">Leggi il regolamento</Link></p>
       <form className="card" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
         <h2 style={{ margin: 0 }}>{mode === 'login' ? 'Accedi' : mode === 'signup' ? 'Crea un account' : 'Password dimenticata'}</h2>
@@ -62,7 +62,7 @@ function Login() {
 function Footer() {
   return (
     <footer className="container small muted" style={{ paddingTop: 0, textAlign: 'center' }}>
-      Wheel and Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l. I punteggi delle corse sono inseriti dal commissario di ogni lega.
+      Wheel &amp; Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l. I punteggi delle corse sono inseriti dal commissario di ogni lega.
     </footer>
   );
 }
@@ -89,8 +89,9 @@ export default function Shell({ children }) {
   if (!session) return <Login />;
   return (
     <>
+      <IrideStripe height={4} />
       <header className="topbar">
-        <Link href="/" className="brand"><img src="/wheel.png" alt="" />WHEEL <span>AND</span> DEAL</Link>
+        <Link href="/" className="brand"><LogoMark size={40} />Wheel <b>&amp;</b> Deal</Link>
         <nav>
           <Link href="/">Le mie leghe</Link>
           <Link href="/regolamento">Regolamento</Link>

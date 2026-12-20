@@ -61,7 +61,7 @@ export default function JerseyArt({ primary = '#1343a7', secondary = '#ffffff', 
         </g>
       )}
       {/* sponsor tecnico sulla fascia */}
-      {tech && <text transform="translate(625 700) rotate(-38)" textAnchor="middle" fontFamily="Permanent Marker, Arial, sans-serif" fontSize={tech.length > 9 ? 21 : tech.length > 6 ? 26 : 30} letterSpacing={tech.length > 9 ? 3 : 6} fill={onSec}>{tech.toUpperCase()}</text>}
+      {tech && <text transform="translate(625 700) rotate(-38)" textAnchor="middle" fontFamily="Arial Black, Arial, sans-serif" fontWeight="900" fontStyle="italic" fontSize={tech.length > 9 ? 21 : tech.length > 6 ? 26 : 30} letterSpacing={tech.length > 9 ? 3 : 6} fill={onSec}>{tech.toUpperCase()}</text>}
     </svg>
   );
 }

@@ -41,7 +41,7 @@ export default function RulesView({ settings, leagueName }) {
         </div>
       ) : <div className="alert ok">Questa lega usa il regolamento standard, senza modifiche.</div>)}
       <div className="card doc" dangerouslySetInnerHTML={{ __html: RULES_HTML }} />
-      <p className="small muted">Wheel and Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l.</p>
+      <p className="small muted">Wheel &amp; Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l.</p>
     </div>
   );
 }

@@ -85,7 +85,7 @@ export default function BikeArt({ specialty = 'salita', primary = '#1343a7', sec
       <rect x="1428" y="944" width="34" height="9" rx="3" fill="#141414" />
       {/* nome dello sponsor tecnico */}
       {brand && (
-        <text transform="translate(1508 782) rotate(-40.2)" textAnchor="middle" fontFamily="Permanent Marker, Arial, sans-serif"
+        <text transform="translate(1508 782) rotate(-40.2)" textAnchor="middle" fontFamily="Arial Black, Arial, sans-serif" fontWeight="900" fontStyle="italic"
           fontSize={brand.length > 9 ? 22 : 26} fill={textColor} letterSpacing="3">{brand.toUpperCase()}</text>
       )}
     </svg>
