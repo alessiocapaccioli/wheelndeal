@@ -1,4 +1,4 @@
-# Wheel & Deal
+# Wheel ’n’ Deal
 
 *The cycling team manager game* – fantaciclismo manageriale.
 
@@ -6,7 +6,7 @@ Sito per gestire leghe di fantaciclismo manageriale: rose e contratti pluriennal
 nazione di affiliazione, sponsor di maglia e tecnici, premi corsa e bilancio delle squadre.
 Calendario WorldTour, punteggi Fantacycling inseriti dal commissario.
 
-Wheel & Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l.
+Wheel ’n’ Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l.
 
 ## Cosa fa
 

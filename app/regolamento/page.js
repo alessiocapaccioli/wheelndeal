@@ -9,7 +9,7 @@ export default function Page() {
     <>
       <IrideStripe height={4} />
       <header className="topbar">
-        <Link href="/" className="brand"><LogoMark size={40} />Wheel <b>&amp;</b> Deal</Link>
+        <Link href="/" className="brand"><LogoMark size={40} />Wheel <b>’n’</b> Deal</Link>
         <nav><Link href="/">Accedi</Link></nav>
       </header>
       <main className="container">

@@ -62,7 +62,7 @@ function Login() {
 function Footer() {
   return (
     <footer className="container small muted" style={{ paddingTop: 0, textAlign: 'center' }}>
-      Wheel &amp; Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l. I punteggi delle corse sono inseriti dal commissario di ogni lega.
+      Wheel ’n’ Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l. I punteggi delle corse sono inseriti dal commissario di ogni lega.
     </footer>
   );
 }
@@ -91,7 +91,7 @@ export default function Shell({ children }) {
     <>
       <IrideStripe height={4} />
       <header className="topbar">
-        <Link href="/" className="brand"><LogoMark size={40} />Wheel <b>&amp;</b> Deal</Link>
+        <Link href="/" className="brand"><LogoMark size={40} />Wheel <b>’n’</b> Deal</Link>
         <nav>
           <Link href="/">Le mie leghe</Link>
           <Link href="/regolamento">Regolamento</Link>

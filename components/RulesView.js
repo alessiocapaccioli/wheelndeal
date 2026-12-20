@@ -29,7 +29,7 @@ export default function RulesView({ settings, leagueName }) {
             <div className="small muted">Versione {RULES_VERSION}</div>
           </div>
           <span className="spacer" />
-          <a className="btn" href="/regolamento.pdf" download="Regolamento_Wheel_and_Deal_v1.0.pdf" style={{ color: '#fff' }}>Scarica il PDF</a>
+          <a className="btn" href="/regolamento.pdf" download="Regolamento_Wheelndeal_v1.0.pdf" style={{ color: '#fff' }}>Scarica il PDF</a>
         </div>
       </div>
       {leagueName && (diffs.length ? (
@@ -41,7 +41,7 @@ export default function RulesView({ settings, leagueName }) {
         </div>
       ) : <div className="alert ok">Questa lega usa il regolamento standard, senza modifiche.</div>)}
       <div className="card doc" dangerouslySetInnerHTML={{ __html: RULES_HTML }} />
-      <p className="small muted">Wheel &amp; Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l.</p>
+      <p className="small muted">Wheel ’n’ Deal è un progetto indipendente e non è affiliato a Fantacycling s.r.l.</p>
     </div>
   );
 }

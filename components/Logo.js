@@ -1,11 +1,11 @@
-// Logo Wheel & Deal: ruota con i tre archi rosa, giallo e rosso (le maglie dei Grandi Giri)
+// Logo Wheel ’n’ Deal: ruota con i tre archi rosa, giallo e rosso (le maglie dei Grandi Giri)
 // e la fascia iridata del campione del mondo.
 export const BRAND = {
   navy: '#0f1b3d', rosa: '#ee4c97', giallo: '#f7c600', rosso: '#d81f2a',
   iride: ['#0b5cad', '#d81f2a', '#141414', '#f7c600', '#13924a'],
 };
 
-export function LogoMark({ size = 48, title = 'Wheel & Deal' }) {
+export function LogoMark({ size = 48, title = 'Wheel ’n’ Deal' }) {
   const b = BRAND;
   const spokes = Array.from({ length: 16 }, (_, i) => {
     const a = (i * Math.PI) / 8;
@@ -52,7 +52,7 @@ export default function Logo({ size = 150 }) {
     <div style={{ textAlign: 'center' }}>
       <LogoMark size={size} />
       <div style={{ fontWeight: 900, fontSize: size * 0.3, color: BRAND.navy, letterSpacing: -0.5, lineHeight: 1.05, marginTop: 6 }}>
-        Wheel <span style={{ color: BRAND.rosso }}>&amp;</span> Deal
+        Wheel <span style={{ color: BRAND.rosso }}>’n’</span> Deal
       </div>
       <div style={{ display: 'inline-block', marginTop: 8, padding: '5px 14px', borderRadius: 999, background: BRAND.navy, color: '#fff', fontWeight: 700, fontSize: Math.max(11, size * 0.085), letterSpacing: 1.6, textTransform: 'uppercase' }}>
         The cycling team manager game
