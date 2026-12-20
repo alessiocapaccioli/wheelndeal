@@ -40,20 +40,21 @@ export default function Standings({ league, settings, teams, contracts, ledger, 
       <h2>Classifica economica</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>#</th><th>Squadra</th><th className="num">Costi {league.season} già scalati</th><th className="num">Cassa disponibile</th></tr></thead>
+          <thead><tr><th>#</th><th>Squadra</th><th className="num">Cassa</th><th className="num">Spesa prevista {league.season}</th><th className="num">Margine</th></tr></thead>
           <tbody>
             {byCash.map((r, i) => (
               <tr key={r.t.id}>
                 <td>{i + 1}</td>
                 <td><Flag code={r.t.country} /> {r.t.name}</td>
+                <td className="num"><b>{fmt(r.cassa)}</b></td>
                 <td className="num">{fmt(r.spesa)}</td>
-                <td className={`num ${r.cassa >= 0 ? 'pos' : 'neg'}`}><b>{fmt(r.cassa)}</b></td>
+                <td className={`num ${r.cassa - r.spesa >= 0 ? 'pos' : 'neg'}`}>{fmt(r.cassa - r.spesa)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="muted small">I costi comprendono gli stipendi della stagione (moltiplicati per il coefficiente del Paese) e i costi di gestione. Sono già scalati dalla cassa: la cassa disponibile è quella che si può spendere sul mercato.</p>
+      <p className="muted small">La spesa prevista comprende gli stipendi della stagione (moltiplicati per il coefficiente del Paese) e i costi di gestione. Viene addebitata alla chiusura della stagione.</p>
     </>
   );
 }

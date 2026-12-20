@@ -20,7 +20,7 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
     q(supabase.from('stages').select('id, race_id, number, kind, winner_id').in('race_id', races.map((r) => r.id))).then(setStages).catch((e) => setErr(e.message));
   }, [races]);
 
-  const closed = ledger.some((l) => !l.virtual && l.kind === 'stipendi' && l.season === season);
+  const closed = ledger.some((l) => l.kind === 'stipendi' && l.season === season);
   const hasStart = (teamId) => ledger.some((l) => l.team_id === teamId && l.kind === 'cassa_iniziale');
   const missingStart = teams.filter((t) => !hasStart(t.id));
 
@@ -173,7 +173,7 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
                     const rows = preview.ledger.filter((r) => r.team_id === t.id);
                     const inc = sum(rows.filter((r) => r.amount > 0), (r) => r.amount);
                     const out = sum(rows.filter((r) => r.amount < 0), (r) => r.amount);
-                    const cash = sum(ledger.filter((l) => !l.virtual && l.team_id === t.id), (l) => l.amount);
+                    const cash = sum(ledger.filter((l) => l.team_id === t.id), (l) => l.amount);
                     return <tr key={t.id}><td>{t.name}</td><td className="num pos">{fmt(inc)}</td><td className="num neg">{fmt(out)}</td><td className="num">{fmt(inc + out)}</td><td className="num"><b>{fmt(cash + inc + out)}</b></td></tr>;
                   })}
                 </tbody>

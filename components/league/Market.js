@@ -102,8 +102,8 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
     const coeff = settings.nazioni[team.country]?.coeff ?? 1;
     const win = isCommissioner ? manual.joined_window : league.market_window;
     const costo = Number(manual.salary) * (settings.pro_rata_finestre?.[win] ?? 1) * coeff;
-    const margine = teamCash(ledger, teamId); // stipendi e gestione dell'anno sono già scalati
-    if (!isCommissioner && costo > margine) return setErr(`Crediti insufficienti: questo ingaggio costa ${fmt(costo)} cr quest'anno, la cassa disponibile è ${fmt(margine)} cr.`);
+    const margine = teamCash(ledger, teamId) - plannedSpend(contracts.filter((c) => c.team_id === teamId), settings, league.season, coeff);
+    if (!isCommissioner && costo > margine) return setErr(`Crediti insufficienti: questo ingaggio costa ${fmt(costo)} cr quest'anno, il margine disponibile è ${fmt(margine)} cr.`);
     try {
       await q(supabase.from('contracts').insert({
         league_id: league.id, team_id: teamId, rider_id: rider.id,

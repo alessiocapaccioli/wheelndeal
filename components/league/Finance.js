@@ -11,10 +11,10 @@ export function ForecastCard({ f, season }) {
   return (
     <div className="grid">
       <div className="card">
-        <div className="muted small">Stagione {season} · già scalato dalla cassa</div>
+        <div className="muted small">Stagione {season} · da addebitare a fine anno</div>
         <div className="kpi">{fmt(-(f.stipendiOra + f.gestione))} cr</div>
         <div className="small">Stipendi {fmt(f.stipendiOra)} + gestione {fmt(f.gestione)} (coeff. ×{f.coeff})</div>
-        <div className="small">Sponsor in arrivo a fine anno: <b className="pos">+{fmt(f.entrateFisse)}</b></div>
+        <div className="small">Entrate fisse attese dagli sponsor: <b className="pos">+{fmt(f.entrateFisse)}</b></div>
       </div>
       <div className="card">
         <div className="muted small">Cassa prevista a fine {season}</div>
@@ -47,7 +47,7 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
   return (
     <>
       <p className="small muted">
-        Cassa attuale e previsione di ogni squadra. Stipendi e costi di gestione sono scalati subito: a inizio stagione e a ogni ingaggio. Premi e bonus delle corse arrivano dopo ogni corsa; le parti fisse degli sponsor a fine anno, per la stagione successiva.
+        Cassa attuale e previsione di ogni squadra. Stipendi e costi di gestione si addebitano alla chiusura della stagione; le entrate fisse degli sponsor arrivano anch'esse a fine anno.
         Gli adeguamenti dei pluriennali si calcolano a fine stagione e non sono ancora compresi. Clicca su una squadra per vedere tutti i movimenti.
       </p>
       <div className="table-wrap">

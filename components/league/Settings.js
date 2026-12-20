@@ -151,7 +151,6 @@ function RulesForm({ league, settings, reload, readOnly }) {
             </tbody>
           </table>
         </div>
-        <Num label="Vittoria di un corridore connazionale (in più)" path={['bonus_connazionale']} suffix="cr" {...p} />
       </Section>
 
       <Section title="Sponsor principale">
