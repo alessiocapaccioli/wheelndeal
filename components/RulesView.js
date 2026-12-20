@@ -14,7 +14,7 @@ const flat = (o, pre = '') => Object.entries(o || {}).flatMap(([k, v]) =>
   v && typeof v === 'object' && !Array.isArray(v) ? flat(v, `${pre}${k}.`) : [[`${pre}${k}`, Array.isArray(v) ? v.join(', ') : v]]);
 const show = (v) => (typeof v === 'number' ? v.toLocaleString('it-IT') : String(v ?? '—'));
 
-/** Regolamento ufficiale (versione 1.0) e, dentro una lega, le regole che la lega ha cambiato. */
+/** Regolamento ufficiale (versione in lib/regolamentoHtml.js) e, dentro una lega, le regole che la lega ha cambiato. */
 export default function RulesView({ settings, leagueName }) {
   const def = Object.fromEntries(flat(DEFAULT_SETTINGS));
   const diffs = settings
@@ -29,7 +29,7 @@ export default function RulesView({ settings, leagueName }) {
             <div className="small muted">Versione {RULES_VERSION}</div>
           </div>
           <span className="spacer" />
-          <a className="btn" href="/regolamento.pdf" download="Regolamento_Wheelndeal_v1.0.pdf" style={{ color: '#fff' }}>Scarica il PDF</a>
+          <a className="btn" href="/regolamento.pdf" download="Regolamento_Wheelndeal_v1.2.pdf" style={{ color: '#fff' }}>Scarica il PDF</a>
         </div>
       </div>
       {leagueName && (diffs.length ? (

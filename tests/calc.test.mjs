@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustment, closeSeason, validateRoster, teamForecast } from '../lib/calc.js';
+import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustment, closeSeason, validateRoster, teamForecast, seasonChargeRows } from '../lib/calc.js';
 import { DEFAULT_SETTINGS as S, mergeSettings } from '../lib/rules.js';
 
 test('allocInt rispetta il montepremi', () => {
@@ -44,7 +44,7 @@ test('bonus di una corsa a tappe (Giro)', () => {
   const sum = (team, kind) => rows.filter((r) => r.team_id === team && r.kind === kind).reduce((a, r) => a + r.amount, 0);
   // 2 squadre: ripartizione decrescente 2/3 e 1/3 di 85
   assert.equal(sum('T1', 'premio_corsa') + sum('T2', 'premio_corsa'), 85);
-  assert.equal(sum('T1', 'bonus_nazionale'), 10 + 5); // crono di Valdesi (italiano x2) + tappa di Fermont
+  assert.equal(sum('T1', 'bonus_nazionale'), 3 + 2); // crono di Valdesi (2 + 1 connazionale) + tappa di Fermont
   assert.equal(sum('T1', 'bonus_speciale_nazionale'), 35); // maglia rosa
   assert.equal(sum('T1', 'bonus_tecnico'), 10); // scalatori in un Grande Giro
   assert.equal(sum('T1', 'bonus_maglia'), 4); // 2 giorni x 2
@@ -58,7 +58,7 @@ test('classica belga: speciale e classiche', () => {
   const riders = new Map([[200, { name: 'Broek', nationality: 'BE' }]]);
   const rows = computeRaceLedger({ race, stages, result: null, leaderDays: [], lineups: [{ team_id: 'B', rider_id: 200, points: 90 }], teams, riders, settings: S });
   const k = Object.fromEntries(rows.map((r) => [r.kind, (r.kind in {} ? 0 : 0) + r.amount]));
-  assert.equal(k.bonus_nazionale, 8);
+  assert.equal(k.bonus_nazionale, 5); // 4 + 1 connazionale
   assert.equal(k.bonus_speciale_nazionale, 22);
   assert.equal(k.bonus_tecnico, 3);
 });
@@ -113,8 +113,11 @@ test('previsione finanziaria', () => {
   assert.equal(f.stipendiOra, 126); // (100+40)*0.9
   assert.equal(f.stipendiPoi, 108); // (100+20)*0.9
   assert.equal(f.entrateFisse, 250 + 35 + 28);
-  assert.equal(f.cassaFine, 500 - 126 - 40.5 + 313);
+  assert.equal(f.cassaFine, 500 + 313); // la cassa ha già scalato i costi dell'anno
   assert.equal(f.disponibilePoi, f.cassaFine - (108 + 40.5));
+  const v = seasonChargeRows({ teams: [team], contracts, settings: S, season: 2027 });
+  assert.equal(v.find((r) => r.kind === 'stipendi').amount, -126);
+  assert.equal(v.find((r) => r.kind === 'gestione').amount, -40.5);
 });
 
 test('controlli rosa', () => {
