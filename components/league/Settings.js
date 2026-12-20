@@ -133,12 +133,12 @@ function RulesForm({ league, settings, reload, readOnly }) {
       <Section title="Nazioni di affiliazione">
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Paese</th><th>Coeff. costi</th><th>Fisso sponsor (cr)</th><th>Bonus vittoria (cr)</th><th>Premio speciale (cr)</th></tr></thead>
+            <thead><tr><th>Paese</th><th>Coeff. costi</th><th>Fisso sponsor (cr)</th><th>Vittoria di tappa (cr)</th><th>Vittoria corsa di un giorno (cr)</th><th>Premio speciale (cr)</th></tr></thead>
             <tbody>
               {Object.entries(COUNTRIES).map(([k, c]) => (
                 <tr key={k}>
                   <td><Flag code={k} /> {c.nome}</td>
-                  {[['coeff', 0.01], ['fisso', 1], ['bonus_vittoria', 1]].map(([f, st]) => (
+                  {[['coeff', 0.01], ['fisso', 1], ['bonus_vittoria', 1], ['bonus_classica', 1]].map(([f, st]) => (
                     <td key={f}><input type="number" step={st} style={{ width: 90 }} disabled={readOnly} value={draft.nazioni?.[k]?.[f] ?? ''} onChange={(e) => setDraft(setIn(draft, ['nazioni', k, f], Number(e.target.value)))} /></td>
                   ))}
                   <td>{draft.nazioni?.[k]?.speciale
