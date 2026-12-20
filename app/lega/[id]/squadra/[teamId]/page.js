@@ -4,10 +4,12 @@ import { useParams } from 'next/navigation';
 import Shell from '@/components/Shell';
 import { useLeague, fmt, teamCash, teamPoints } from '@/lib/useLeague';
 import { COUNTRIES, WINDOWS } from '@/lib/rules';
-import { teamForecast } from '@/lib/calc';
+import { teamForecast, adjustment } from '@/lib/calc';
 import { ForecastCard } from '@/components/league/Finance';
 import Flag from '@/components/Flag';
 import BikeArt from '@/components/BikeArt';
+import JerseyArt from '@/components/JerseyArt';
+import SponsorLogo from '@/components/SponsorLogo';
 
 const KIND = {
   cassa_iniziale: 'Cassa iniziale', stipendi: 'Stipendi', gestione: 'Costi di gestione', taglio: 'Taglio', stagista: 'Stagista',
@@ -44,16 +46,26 @@ function Team({ session }) {
             <div><Flag code={t.country} /> {COUNTRIES[t.country]?.nome} · coeff. ×{settings.nazioni[t.country]?.coeff} · Manager: {mgr || '—'}</div>
           </div>
         </div>
-        {t.tech_specialty && (
-          <div style={{ background: 'rgba(255,255,255,0.92)', borderRadius: 8, padding: '6px 10px', margin: '14px 0 0', maxWidth: 420 }}>
-            <BikeArt specialty={t.tech_specialty} primary={p} secondary={s2} brand={t.tech_brand || ''} width={400} />
-          </div>
-        )}
         <div className="row" style={{ marginTop: 14 }}>
           <span className="badge gold">Cassa {fmt(teamCash(ledger, t.id))} cr</span>
           <span className="badge">Punti {league.season}: {fmt(teamPoints(entries, t.id))}</span>
           <span className="badge">Sponsor: {t.sponsor_brand || '—'} ({t.sponsor_offer})</span>
           <span className="badge">Tecnico: {t.tech_brand || '—'} · {t.tech_specialty}</span>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="row" style={{ alignItems: 'flex-start', gap: 24 }}>
+          <div style={{ flex: '1 1 240px', textAlign: 'center' }}>
+            <h3 style={{ marginTop: 0 }}>La maglia</h3>
+            <JerseyArt primary={p} secondary={s2} sponsor={t.sponsor_brand || ''} tech={t.tech_brand || ''} country={t.country} width={280} />
+            {t.sponsor_brand && <div style={{ marginTop: 8 }}><SponsorLogo brand={t.sponsor_brand} size={34} /></div>}
+          </div>
+          <div style={{ flex: '1 1 320px', textAlign: 'center' }}>
+            <h3 style={{ marginTop: 0 }}>La bici</h3>
+            <BikeArt specialty={t.tech_specialty || 'salita'} primary={p} secondary={s2} brand={t.tech_brand || ''} width={380} />
+            <div className="small muted">{t.tech_brand || 'Sponsor tecnico da scegliere'} · specialità {t.tech_specialty || '—'}</div>
+          </div>
         </div>
       </div>
 
@@ -63,45 +75,40 @@ function Team({ session }) {
         return (
           <>
             <ForecastCard f={f} season={league.season} />
-            <h3>Costo dei contratti</h3>
+            <h2>Rosa e costo dei contratti</h2>
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Corridore</th><th>Contratto</th><th className="num">Stipendio</th><th className="num">Costo {league.season}</th><th className="num">Costo {league.season + 1}</th></tr></thead>
+                <thead><tr><th>Corridore</th><th>Squadra reale</th><th>Contratto</th><th className="num">Stipendio</th><th className="num">Costo {league.season}</th><th className="num">Costo {league.season + 1}</th><th className="num">Punti {league.season}</th></tr></thead>
                 <tbody>
-                  {f.righe.sort((a, b) => b.ora - a.ora).map(({ c, ora, poi }) => (
-                    <tr key={c.id}>
-                      <td>{c.riders?.name} {c.status === 'cut' && <span className="badge red">tagliato</span>}{c.status === 'expired' && <span className="badge">svincolato</span>}</td>
-                      <td className="small">{c.start_season}–{c.start_season + c.years - 1}{c.joined_window !== 'inizio' && ` · ${WINDOWS[c.joined_window]}`}</td>
-                      <td className="num">{fmt(c.salary_current)}</td>
-                      <td className="num">{fmt(ora)}</td>
-                      <td className="num">{poi ? fmt(poi) : '—'}</td>
-                    </tr>
-                  ))}
-                  <tr><td colSpan={3}><b>Totale stipendi (con coefficiente ×{f.coeff})</b></td><td className="num"><b>{fmt(f.stipendiOra)}</b></td><td className="num"><b>{fmt(f.stipendiPoi)}</b></td></tr>
+                  {f.righe.sort((a, b) => (a.c.status === 'active' ? 0 : 1) - (b.c.status === 'active' ? 0 : 1) || b.ora - a.ora).map(({ c, ora, poi }) => {
+                    const punti = pts.get(c.rider_id) || 0;
+                    const end = c.start_season + c.years - 1;
+                    // passibile di adeguamento: pluriennale che continua, sotto la soglia, non neopro
+                    const adeg = c.status === 'active' && !c.is_neopro && !c.is_stagiaire && end > league.season && Number(c.salary_current) < settings.adeguamento.soglia;
+                    const plus = adeg ? adjustment(c, punti, settings) : 0;
+                    return (
+                      <tr key={c.id} style={c.status !== 'active' ? { opacity: 0.6 } : null}>
+                        <td>{c.riders?.name} <span className="muted small">{c.riders?.nationality}</span> {c.is_neopro && <span className="badge">neopro</span>} {c.is_stagiaire && <span className="badge">stagista</span>} {c.status === 'cut' && <span className="badge red">tagliato</span>}{c.status === 'expired' && <span className="badge">svincolato</span>}</td>
+                        <td className="small">{c.riders?.pro_team}</td>
+                        <td className="small">{c.start_season}–{end}{c.joined_window !== 'inizio' && ` · ${WINDOWS[c.joined_window]}`}</td>
+                        <td className="num">{fmt(c.salary_current)}</td>
+                        <td className="num">{fmt(ora)}</td>
+                        <td className="num" style={adeg ? { color: 'var(--red)', fontWeight: 700 } : null} title={adeg ? 'Contratto soggetto ad adeguamento a fine stagione' : undefined}>
+                          {poi ? fmt(poi) : '—'}
+                          {adeg && plus > 0 && <div className="small">stima +{fmt(plus * f.coeff)}</div>}
+                        </td>
+                        <td className="num">{fmt(punti)}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr><td colSpan={4}><b>Totale stipendi (con coefficiente ×{f.coeff})</b></td><td className="num"><b>{fmt(f.stipendiOra)}</b></td><td className="num"><b>{fmt(f.stipendiPoi)}</b></td><td></td></tr>
                 </tbody>
               </table>
             </div>
+            <p className="small muted"><span style={{ color: 'var(--red)', fontWeight: 700 }}>In rosso</span>: contratti pluriennali sotto i {settings.adeguamento.soglia} cr, soggetti ad adeguamento a fine stagione (punti ÷ stipendio × {settings.adeguamento.divisore}). La stima usa i punti fatti finora.</p>
           </>
         );
       })()}
-
-      <h2>Rosa</h2>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>Corridore</th><th>Squadra reale</th><th className="num">Stipendio</th><th>Contratto</th><th className="num">Punti {league.season}</th></tr></thead>
-          <tbody>
-            {mine.map((c) => (
-              <tr key={c.id}>
-                <td>{c.riders?.name} <span className="muted small">{c.riders?.nationality}</span> {c.is_neopro && <span className="badge">neopro</span>} {c.is_stagiaire && <span className="badge">stagista</span>}</td>
-                <td className="small">{c.riders?.pro_team}</td>
-                <td className="num">{fmt(c.salary_current)}</td>
-                <td className="small">{c.start_season}–{c.start_season + c.years - 1}{c.joined_window !== 'inizio' && ` · ${WINDOWS[c.joined_window]}`}</td>
-                <td className="num">{fmt(pts.get(c.rider_id) || 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
 
       <h2>Movimenti di cassa</h2>
       <div className="table-wrap">
