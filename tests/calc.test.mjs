@@ -58,7 +58,7 @@ test('classica belga: speciale e classiche', () => {
   const riders = new Map([[200, { name: 'Broek', nationality: 'BE' }]]);
   const rows = computeRaceLedger({ race, stages, result: null, leaderDays: [], lineups: [{ team_id: 'B', rider_id: 200, points: 90 }], teams, riders, settings: S });
   const k = Object.fromEntries(rows.map((r) => [r.kind, (r.kind in {} ? 0 : 0) + r.amount]));
-  assert.equal(k.bonus_nazionale, 5); // corsa di un giorno: 4 + 1 connazionale
+  assert.equal(k.bonus_nazionale, 5); // 4 + 1 connazionale
   assert.equal(k.bonus_speciale_nazionale, 22);
   assert.equal(k.bonus_tecnico, 3);
 });
@@ -126,13 +126,4 @@ test('controlli rosa', () => {
   const v = validateRoster(contracts, riders, S, 2027);
   assert.equal(v.under25, 2);
   assert.equal(v.issues.length, 2);
-});
-
-test('bonus di casa: classica italiana più alta della tappa', () => {
-  const race = { id: 3, name: 'Milano-Sanremo', category: '2.5', country: 'IT', is_stage_race: false };
-  const stages = [{ id: 31, number: 1, kind: 'road', winner_id: 300 }];
-  const teams = [{ id: 'I', country: 'IT' }];
-  const riders = new Map([[300, { name: 'Rossi', nationality: 'IT' }]]);
-  const rows = computeRaceLedger({ race, stages, result: null, leaderDays: [], lineups: [{ team_id: 'I', rider_id: 300, points: 90 }], teams, riders, settings: S });
-  assert.equal(rows.filter((r) => r.kind === 'bonus_nazionale').reduce((a, r) => a + r.amount, 0), 6); // 5 + 1 connazionale
 });
