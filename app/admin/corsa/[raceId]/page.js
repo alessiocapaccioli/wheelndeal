@@ -18,7 +18,7 @@ function AdminRace({ profile }) {
   const { raceId } = useParams();
   const [race, setRace] = useState(null);
   const [stages, setStages] = useState([]);
-  const [result, setResult] = useState({ gc_winner_id: null, kom_winner_id: null, points_winner_id: null });
+  const [result, setResult] = useState({ gc_winner_id: null, gc_second_id: null, gc_third_id: null, kom_winner_id: null, points_winner_id: null });
   const [leaders, setLeaders] = useState({});
   const [riders, setRiders] = useState([]);
   const [nStages, setNStages] = useState(21);
@@ -36,7 +36,7 @@ function AdminRace({ profile }) {
     const res = await q(supabase.from('race_results').select('*').eq('race_id', raceId));
     const ld = st.length ? await q(supabase.from('leader_days').select('*').in('stage_id', st.map((s) => s.id))) : [];
     setRace(r); setStages(st);
-    setResult(res[0] || { gc_winner_id: null, kom_winner_id: null, points_winner_id: null });
+    setResult(res[0] || { gc_winner_id: null, gc_second_id: null, gc_third_id: null, kom_winner_id: null, points_winner_id: null });
     setLeaders(Object.fromEntries(ld.map((d) => [d.stage_id, d.rider_id])));
   }, [raceId]);
 
@@ -154,6 +154,12 @@ function AdminRace({ profile }) {
             <h3>Maglie finali</h3>
             <div className="form">
               <label>Classifica generale<RiderInput value={result.gc_winner_id} byId={byId} onChange={(t) => setResult({ ...result, gc_winner_id: idOf(t) })} /></label>
+              {(race.category === '1' || race.category === '2') && (
+                <>
+                  <label>2° in classifica generale<RiderInput value={result.gc_second_id} byId={byId} onChange={(t) => setResult({ ...result, gc_second_id: idOf(t) })} /></label>
+                  <label>3° in classifica generale<RiderInput value={result.gc_third_id} byId={byId} onChange={(t) => setResult({ ...result, gc_third_id: idOf(t) })} /></label>
+                </>
+              )}
               <label>Classifica scalatori<RiderInput value={result.kom_winner_id} byId={byId} onChange={(t) => setResult({ ...result, kom_winner_id: idOf(t) })} /></label>
               <label>Classifica a punti<RiderInput value={result.points_winner_id} byId={byId} onChange={(t) => setResult({ ...result, points_winner_id: idOf(t) })} /></label>
             </div>

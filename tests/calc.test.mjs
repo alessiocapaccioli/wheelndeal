@@ -42,8 +42,13 @@ test('bonus di una corsa a tappe (Giro)', () => {
   const leaderDays = [{ stage_id: 11, rider_id: 100 }, { stage_id: 12, rider_id: 100 }];
   const rows = computeRaceLedger({ race, stages, result, leaderDays, lineups, teams, riders, settings: S });
   const sum = (team, kind) => rows.filter((r) => r.team_id === team && r.kind === kind).reduce((a, r) => a + r.amount, 0);
-  // 2 squadre: ripartizione decrescente 2/3 e 1/3 di 85
-  assert.equal(sum('T1', 'premio_corsa') + sum('T2', 'premio_corsa'), 85);
+  // 2 squadre: ripartizione decrescente 2/3 e 1/3 di 43
+  assert.equal(sum('T1', 'premio_corsa') + sum('T2', 'premio_corsa'), 43);
+  // premi risultati: 2 tappe da 3 cr (la cronosquadre non conta) + vittoria finale 15
+  assert.equal(sum('T1', 'premio_risultato'), 3 + 3 + 15);
+  const pod = computeRaceLedger({ race, stages: [], result: { gc_winner_id: 102, gc_second_id: 100, gc_third_id: 101 }, leaderDays: [], lineups, teams, riders, settings: S });
+  assert.equal(pod.filter((r) => r.team_id === 'T1' && r.kind === 'premio_risultato').reduce((a, r) => a + r.amount, 0), 8 + 5);
+  assert.equal(pod.filter((r) => r.team_id === 'T2' && r.kind === 'premio_risultato').reduce((a, r) => a + r.amount, 0), 15);
   assert.equal(sum('T1', 'bonus_nazionale'), 10 + 5); // crono di Valdesi (italiano x2) + tappa di Fermont
   assert.equal(sum('T1', 'bonus_speciale_nazionale'), 35); // maglia rosa
   assert.equal(sum('T1', 'bonus_tecnico'), 10); // scalatori in un Grande Giro
@@ -144,4 +149,20 @@ test('crediti massimi per i contratti', () => {
   assert.equal(b.residuo, 353.25);
   assert.equal(b.residuoNom, 307.17);
   assert.equal(b.residuoNomFinestra, 438.82);
+});
+
+test('pari merito: premio diviso con i decimali', () => {
+  const r = distributePrizes(16, [{ team_id: 'a', points: 325 }, { team_id: 'b', points: 121 }, { team_id: 'c', points: 29 }, { team_id: 'd', points: 29 }, { team_id: 'e', points: 19 }, { team_id: 'f', points: 7 }], S);
+  assert.deepEqual(r.map((x) => x.amount), [5, 4, 2.5, 2.5, 1, 1]);
+  assert.equal(r.reduce((a, x) => a + x.amount, 0), 16);
+});
+
+test('premi risultati: monumento e corsa di un giorno', () => {
+  const teams = [{ id: 'A', country: 'XX' }];
+  const riders = new Map([[1, { name: 'Uno', nationality: 'SI' }]]);
+  const lineups = [{ team_id: 'A', rider_id: 1, points: 50 }];
+  const mon = computeRaceLedger({ race: { id: 9, category: '2.5', country: 'IT', is_stage_race: false }, stages: [{ id: 91, number: 1, kind: 'road', winner_id: 1 }], result: null, leaderDays: [], lineups, teams, riders, settings: S });
+  assert.equal(mon.find((r) => r.kind === 'premio_risultato').amount, 5);
+  const one = computeRaceLedger({ race: { id: 8, category: '4', country: 'IT', is_stage_race: false }, stages: [{ id: 81, number: 1, kind: 'road', winner_id: 1 }], result: null, leaderDays: [], lineups, teams, riders, settings: S });
+  assert.equal(one.find((r) => r.kind === 'premio_risultato').amount, 2);
 });

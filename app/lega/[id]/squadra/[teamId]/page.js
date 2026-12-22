@@ -14,7 +14,7 @@ import SponsorLogo from '@/components/SponsorLogo';
 
 const KIND = {
   cassa_iniziale: 'Cassa iniziale', stipendi: 'Stipendi', gestione: 'Costi di gestione', taglio: 'Taglio', stagista: 'Stagista',
-  premio_corsa: 'Premio corsa', bonus_nazionale: 'Sponsor nazionale · vittoria', bonus_speciale_nazionale: 'Sponsor nazionale · premio speciale',
+  premio_corsa: 'Premio corsa', premio_risultato: 'Premio risultato', bonus_nazionale: 'Sponsor nazionale · vittoria', bonus_speciale_nazionale: 'Sponsor nazionale · premio speciale',
   bonus_tecnico: 'Sponsor tecnico · bonus', bonus_maglia: 'Giorni in maglia', sponsor_principale: 'Sponsor principale',
   sponsor_tecnico: 'Sponsor tecnico', sponsor_nazionale: 'Sponsor nazionale', rettifica: 'Rettifica',
 };

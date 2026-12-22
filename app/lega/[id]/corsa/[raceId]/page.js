@@ -73,7 +73,7 @@ function Race({ session }) {
     ]);
     const leaderDays = stages.length ? await q(supabase.from('leader_days').select('*').in('stage_id', stages.map((s) => s.id))) : [];
     const result = results[0] || null;
-    const ids = new Set([...stages.map((s) => s.winner_id), ...leaderDays.map((d) => d.rider_id), result?.gc_winner_id, result?.kom_winner_id, result?.points_winner_id].filter(Boolean));
+    const ids = new Set([...stages.map((s) => s.winner_id), ...leaderDays.map((d) => d.rider_id), result?.gc_winner_id, result?.gc_second_id, result?.gc_third_id, result?.kom_winner_id, result?.points_winner_id].filter(Boolean));
     const winners = ids.size ? await q(supabase.from('riders').select('id,name,nationality').in('id', [...ids])) : [];
     setRace(r);
     setExtra({ stages, result, lineups, leaderDays, winners });
@@ -121,6 +121,7 @@ function Race({ session }) {
   if (!extra.stages.length) missing.push('le tappe non sono ancora state inserite');
   else if (extra.stages.some((s) => !s.winner_id && s.kind !== 'ttt')) missing.push('mancano alcuni vincitori di tappa');
   if (race.is_stage_race && !extra.result?.gc_winner_id) missing.push('mancano i vincitori delle maglie finali');
+  if ((race.category === '1' || race.category === '2') && extra.result?.gc_winner_id && !extra.result?.gc_third_id) missing.push('manca il podio della classifica generale');
 
   return (
     <>
@@ -144,19 +145,20 @@ function Race({ session }) {
           </div>
         )}
         {race.is_stage_race && extra.result && (
-          <p className="small">Generale: <b>{name(extra.result.gc_winner_id)}</b> · Scalatori: <b>{name(extra.result.kom_winner_id)}</b> · Punti: <b>{name(extra.result.points_winner_id)}</b></p>
+          <p className="small">Generale: <b>{name(extra.result.gc_winner_id)}</b>{extra.result.gc_second_id ? <> (2° {name(extra.result.gc_second_id)}, 3° {name(extra.result.gc_third_id)})</> : null} · Scalatori: <b>{name(extra.result.kom_winner_id)}</b> · Punti: <b>{name(extra.result.points_winner_id)}</b></p>
         )}
       </div>
 
       <h2>Classifica della lega in questa corsa</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Pos.</th><th>Squadra</th><th className="num">Punti</th><th className="num">Premio</th><th className="num">Bonus</th><th className="num">Totale corsa</th></tr></thead>
+          <thead><tr><th>Pos.</th><th>Squadra</th><th className="num">Punti</th><th className="num">Premio classifica</th><th className="num">Premi risultati</th><th className="num">Bonus</th><th className="num">Totale corsa</th></tr></thead>
           <tbody>
             {prizes.map((p) => {
               const t = teams.find((x) => x.id === p.team_id);
-              const bonus = sum(ledgerRows.filter((r) => r.team_id === p.team_id && r.kind !== 'premio_corsa'), (r) => r.amount);
-              return <tr key={p.team_id}><td>{p.position}{p.tie ? '=' : ''}</td><td>{t?.name}</td><td className="num">{fmt(p.points)}</td><td className="num">{p.amount}</td><td className="num">{fmt(bonus)}</td><td className="num"><b>{fmt(p.amount + bonus)}</b></td></tr>;
+              const ris = sum(ledgerRows.filter((r) => r.team_id === p.team_id && r.kind === 'premio_risultato'), (r) => r.amount);
+              const bonus = sum(ledgerRows.filter((r) => r.team_id === p.team_id && !['premio_corsa', 'premio_risultato'].includes(r.kind)), (r) => r.amount);
+              return <tr key={p.team_id}><td>{p.position}{p.tie ? '=' : ''}</td><td>{t?.name}</td><td className="num">{fmt(p.points)}</td><td className="num">{fmt(p.amount)}</td><td className="num">{fmt(ris)}</td><td className="num">{fmt(bonus)}</td><td className="num"><b>{fmt(p.amount + ris + bonus)}</b></td></tr>;
             })}
           </tbody>
         </table>

@@ -123,6 +123,17 @@ function RulesForm({ league, settings, reload, readOnly }) {
             </label>
           ))}
         </div>
+        <h4 style={{ margin: '14px 0 6px' }}>Premi per i risultati dei corridori schierati</h4>
+        <div className="form">
+          <Num label="Vittoria di tappa in un Grande Giro" path={['premi_risultati', 'tappa_grande_giro']} suffix="cr" {...p} />
+          <Num label="Vittoria di tappa in altre corse a tappe" path={['premi_risultati', 'tappa']} suffix="cr" {...p} />
+          <Num label="Vittoria in un monumento (Cat. 2.5)" path={['premi_risultati', 'monumento']} suffix="cr" {...p} />
+          <Num label="Vittoria in altre corse di un giorno" path={['premi_risultati', 'corsa_un_giorno']} suffix="cr" {...p} />
+          <Num label="Classifica finale (corse a tappe, non Grandi Giri)" path={['premi_risultati', 'generale']} suffix="cr" {...p} />
+          <Num label="Grande Giro · 1° in classifica" path={['premi_risultati', 'podio_grande_giro', 0]} suffix="cr" {...p} />
+          <Num label="Grande Giro · 2° in classifica" path={['premi_risultati', 'podio_grande_giro', 1]} suffix="cr" {...p} />
+          <Num label="Grande Giro · 3° in classifica" path={['premi_risultati', 'podio_grande_giro', 2]} suffix="cr" {...p} />
+        </div>
         <h3>Giorni in maglia di leader</h3>
         <div className="form">
           <Num label="Grandi Giri (per giorno)" path={['bonus_maglia_leader', 'grande_giro']} suffix="cr" {...p} />

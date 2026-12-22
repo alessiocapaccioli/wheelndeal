@@ -43,7 +43,7 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
       inizio: sum(all.filter((l) => l.season < season || (l.season === season && l.kind === 'cassa_iniziale')), (l) => l.amount),
       gestione: sum(mine.filter((l) => l.kind === 'gestione'), (l) => l.amount),
       contratti: sum(mine.filter((l) => ['stipendi', 'stagista', 'taglio'].includes(l.kind)), (l) => l.amount),
-      premi: sum(mine.filter((l) => ['premio_corsa', 'bonus_nazionale', 'bonus_speciale_nazionale', 'bonus_tecnico', 'bonus_maglia'].includes(l.kind)), (l) => l.amount),
+      premi: sum(mine.filter((l) => ['premio_corsa', 'premio_risultato', 'bonus_nazionale', 'bonus_speciale_nazionale', 'bonus_tecnico', 'bonus_maglia'].includes(l.kind)), (l) => l.amount),
       f: teamForecast({ team: t, contracts, settings, season, cash }),
       b: teamBudget({ ledger, team: t, season, settings, window: league.market_open ? league.market_window || 'inizio' : 'inizio' }),
     };
