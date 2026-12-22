@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase, q } from '@/lib/supabase';
 import { readTable, findCol, norm, toNumber, yes, fetchAll, downloadCsv } from '@/lib/excel';
+import { buildTestRosters } from '@/lib/testRosters';
+import { ridersCsv } from '@/lib/ridersCsv';
 import { validateRoster, plannedSpend } from '@/lib/calc';
 import { COUNTRIES, WINDOWS } from '@/lib/rules';
 import { fmt, teamCash } from '@/lib/useLeague';
@@ -19,7 +21,7 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState({ team_id: '', rider: '', salary: 1, years: 1, is_neopro: false, is_stagiaire: false, joined_window: league.market_window || 'inizio' });
 
-  useEffect(() => { fetchAll('riders', 'id,name,nationality,birth_date,pro_team').then(setRiders).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { fetchAll('riders', 'id,name,nationality,birth_date,pro_team,fc_price,first_pro_season').then(setRiders).catch((e) => setErr(e.message)); }, []);
   const ridersById = useMemo(() => new Map((riders || []).map((r) => [r.id, r])), [riders]);
   const ridersByName = useMemo(() => {
     const m = new Map();
@@ -148,6 +150,11 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
               ['Squadra', 'Corridore', 'Stipendio', 'Anni', 'Neopro', 'Stagista', 'Finestra'],
               [teams[0]?.name || 'Etrusca Energia - Colnago', 'Nome Corridore', 25, 2, 'NO', 'NO', 'inizio'],
             ])}>Scarica il modello</button>
+            <button type="button" className="secondary" disabled={!riders} onClick={() => downloadCsv('elenco_corridori.csv', ridersCsv(riders))}>Scarica l'elenco corridori</button>
+            <button type="button" className="secondary" disabled={!riders || !teams.length} onClick={() => downloadCsv(`rose_di_prova_${league.season}.csv`, buildTestRosters({
+              teams, riders, settings, season: league.season,
+              takenIds: new Set(contracts.filter((c) => c.status === 'active').map((c) => c.rider_id)),
+            }))}>Scarica rose di prova</button>
             {!riders && <span className="muted small">Carico l'elenco dei corridori…</span>}
           </div>
           {preview && (

@@ -6,6 +6,7 @@ import { supabase, q } from '@/lib/supabase';
 import { readTable, findCol, norm, toNumber, toDateString, fetchAll, yes, downloadCsv } from '@/lib/excel';
 import { normalizeNationality } from '@/lib/nationality';
 import { CATEGORY_LABEL } from '@/lib/rules';
+import { ridersCsv } from '@/lib/ridersCsv';
 
 const FIELDS = [
   ['name', 'Nome corridore', ['corridore', 'nome', 'name', 'rider', 'ciclista']],
@@ -77,7 +78,12 @@ function RidersImport() {
     <div className="card">
       <h3 style={{ marginTop: 0 }}>Elenco corridori {count != null && <span className="badge">{count} in archivio</span>}</h3>
       <p className="small muted">Carica il Listone di Fantacycling (.xlsx) o un file CSV. I corridori già presenti con lo stesso nome vengono aggiornati, quelli nuovi aggiunti.</p>
-      <input type="file" accept=".xlsx,.csv" onChange={onFile} />
+      <div className="row">
+        <input type="file" accept=".xlsx,.csv" onChange={onFile} />
+        <button type="button" className="secondary" disabled={!count} onClick={async () => {
+          try { downloadCsv('elenco_corridori.csv', ridersCsv(await fetchAll('riders', 'id,name,nationality,birth_date,pro_team,fc_price,first_pro_season'))); } catch (e) { setErr(e.message); }
+        }}>Scarica l'elenco corridori</button>
+      </div>
       {err && <div className="alert err">{err}</div>}
       {msg && <div className="alert ok">{msg}</div>}
       {table && (
