@@ -8,6 +8,8 @@ import Flag from '@/components/Flag';
 import BikeArt from '@/components/BikeArt';
 import JerseyArt from '@/components/JerseyArt';
 import SponsorLogo from '@/components/SponsorLogo';
+import BudgetInfo from './BudgetInfo';
+import { teamBudget } from '@/lib/calc';
 
 const EMPTY = { name: '', manager_id: '', country: 'IT', sponsor_offer: 'prudente', sponsor_brand: '', tech_specialty: 'salita', tech_brand: '', primary: '#1E3A8A', secondary: '#FFFFFF' };
 
@@ -94,7 +96,8 @@ export function TeamForm({ league, teams, members, initial, onDone, isCommission
 }
 
 export default function Teams(props) {
-  const { league, teams, members, ledger, contracts, isCommissioner, reload, userId, myTeam } = props;
+  const { league, teams, members, ledger, contracts, isCommissioner, reload, userId, myTeam, settings } = props;
+  const win = league.market_open ? league.market_window || 'inizio' : 'inizio';
   const [editing, setEditing] = useState(null);
   const canCreate = isCommissioner || (league.team_edit_open && !myTeam);
   return (
@@ -125,6 +128,7 @@ export default function Teams(props) {
                 <span className="spacer" />
                 {(isCommissioner || t.manager_id === userId) && <button className="secondary" onClick={() => setEditing(t)}>Modifica</button>}
               </div>
+              <BudgetInfo compact b={teamBudget({ ledger, team: t, season: league.season, settings, window: win })} />
             </div>
           );
         })}

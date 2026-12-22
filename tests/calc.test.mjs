@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustment, closeSeason, validateRoster, teamForecast, seasonChargeRows, orderSeasonRows } from '../lib/calc.js';
+import { allocInt, distributePrizes, computeRaceLedger, contractSeasonCost, adjustment, closeSeason, validateRoster, teamForecast, seasonChargeRows, orderSeasonRows, teamBudget } from '../lib/calc.js';
 import { DEFAULT_SETTINGS as S, mergeSettings } from '../lib/rules.js';
 
 test('allocInt rispetta il montepremi', () => {
@@ -128,4 +128,20 @@ test('controlli rosa', () => {
   const v = validateRoster(contracts, riders, S, 2027);
   assert.equal(v.under25, 2);
   assert.equal(v.issues.length, 2);
+});
+
+test('crediti massimi per i contratti', () => {
+  const team = { id: 'A', country: 'IT' };
+  const ledger = [
+    { team_id: 'A', season: 2027, kind: 'cassa_iniziale', amount: 500 },
+    { team_id: 'A', season: 2027, kind: 'gestione', amount: -51.75 },
+    { team_id: 'A', season: 2027, kind: 'stipendi', amount: -115 },
+    { team_id: 'A', season: 2027, kind: 'premio_corsa', amount: 20 },
+  ];
+  const b = teamBudget({ ledger, team, season: 2027, settings: S, window: 'giro' });
+  assert.equal(b.maxInizio, 448.25);
+  assert.equal(b.maxInizioNom, 389.78);
+  assert.equal(b.residuo, 353.25);
+  assert.equal(b.residuoNom, 307.17);
+  assert.equal(b.residuoNomFinestra, 438.82);
 });

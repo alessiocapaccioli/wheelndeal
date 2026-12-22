@@ -4,7 +4,8 @@ import { useParams } from 'next/navigation';
 import Shell from '@/components/Shell';
 import { useLeague, fmt, teamCash, teamPoints } from '@/lib/useLeague';
 import { COUNTRIES, WINDOWS } from '@/lib/rules';
-import { teamForecast, adjustment } from '@/lib/calc';
+import { teamForecast, adjustment, teamBudget } from '@/lib/calc';
+import BudgetInfo from '@/components/league/BudgetInfo';
 import { ForecastCard } from '@/components/league/Finance';
 import Flag from '@/components/Flag';
 import BikeArt from '@/components/BikeArt';
@@ -74,6 +75,7 @@ function Team({ session }) {
         const f = teamForecast({ team: t, contracts, settings, season: league.season, cash: teamCash(ledger, t.id) });
         return (
           <>
+            <BudgetInfo b={teamBudget({ ledger, team: t, season: league.season, settings, window: league.market_open ? league.market_window || 'inizio' : 'inizio' })} />
             <ForecastCard f={f} season={league.season} />
             <h2>Rosa e costo dei contratti</h2>
             <div className="table-wrap">

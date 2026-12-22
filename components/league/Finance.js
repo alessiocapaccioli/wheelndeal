@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { COUNTRIES } from '@/lib/rules';
 import { fmt, teamCash, sum } from '@/lib/useLeague';
-import { teamForecast } from '@/lib/calc';
+import { teamForecast, teamBudget } from '@/lib/calc';
 import Flag from '@/components/Flag';
 
 const cls = (n) => (n >= 0 ? 'pos' : 'neg');
@@ -45,6 +45,7 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
       contratti: sum(mine.filter((l) => ['stipendi', 'stagista', 'taglio'].includes(l.kind)), (l) => l.amount),
       premi: sum(mine.filter((l) => ['premio_corsa', 'bonus_nazionale', 'bonus_speciale_nazionale', 'bonus_tecnico', 'bonus_maglia'].includes(l.kind)), (l) => l.amount),
       f: teamForecast({ team: t, contracts, settings, season, cash }),
+      b: teamBudget({ ledger, team: t, season, settings, window: league.market_open ? league.market_window || 'inizio' : 'inizio' }),
     };
   }).sort((a, b) => b.cash - a.cash);
 
@@ -64,6 +65,8 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
               <th className="num">Contratti</th>
               <th className="num">Premi e bonus</th>
               <th className="num">Cassa attuale</th>
+              <th className="num">Max contratti inizio stagione</th>
+              <th className="num">Ancora spendibili</th>
               <th className="num">Sponsor fissi (fine anno)</th>
               <th className="num">Cassa prevista fine {season}</th>
               <th className="num">Impegni {season + 1}</th>
@@ -71,7 +74,7 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ t, cash, inizio, gestione, contratti, premi, f }) => (
+            {rows.map(({ t, cash, inizio, gestione, contratti, premi, f, b }) => (
               <tr key={t.id}>
                 <td><Flag code={t.country} /> <Link href={`/lega/${league.id}/squadra/${t.id}`}>{t.name}</Link></td>
                 <td className="num">{fmt(inizio)}</td>
@@ -79,6 +82,8 @@ export default function Finance({ league, settings, teams, contracts, ledger }) 
                 <td className="num neg">{fmt(contratti)}</td>
                 <td className="num pos">+{fmt(premi)}</td>
                 <td className="num"><b>{fmt(cash)}</b></td>
+                <td className="num">{fmt(b.maxInizio)}<div className="muted small">{fmt(b.maxInizioNom)} di stipendi</div></td>
+                <td className={`num ${cls(b.residuo)}`}><b>{fmt(b.residuo)}</b><div className="muted small">{fmt(b.residuoNom)} di stipendi</div></td>
                 <td className="num pos">+{fmt(f.entrateFisse)}</td>
                 <td className={`num ${cls(f.cassaFine)}`}><b>{fmt(f.cassaFine)}</b></td>
                 <td className="num neg">{fmt(-f.impegniPoi)}</td>
