@@ -123,17 +123,22 @@ function RulesForm({ league, settings, reload, readOnly }) {
             </label>
           ))}
         </div>
-        <h4 style={{ margin: '14px 0 6px' }}>Premi per i risultati dei corridori schierati</h4>
-        <div className="form">
-          <Num label="Vittoria di tappa in un Grande Giro" path={['premi_risultati', 'tappa_grande_giro']} suffix="cr" {...p} />
-          <Num label="Vittoria di tappa in altre corse a tappe" path={['premi_risultati', 'tappa']} suffix="cr" {...p} />
-          <Num label="Vittoria in un monumento (Cat. 2.5)" path={['premi_risultati', 'monumento']} suffix="cr" {...p} />
-          <Num label="Vittoria in altre corse di un giorno" path={['premi_risultati', 'corsa_un_giorno']} suffix="cr" {...p} />
-          <Num label="Classifica finale (corse a tappe, non Grandi Giri)" path={['premi_risultati', 'generale']} suffix="cr" {...p} />
-          <Num label="Grande Giro · 1° in classifica" path={['premi_risultati', 'podio_grande_giro', 0]} suffix="cr" {...p} />
-          <Num label="Grande Giro · 2° in classifica" path={['premi_risultati', 'podio_grande_giro', 1]} suffix="cr" {...p} />
-          <Num label="Grande Giro · 3° in classifica" path={['premi_risultati', 'podio_grande_giro', 2]} suffix="cr" {...p} />
+        <h4 style={{ margin: '14px 0 6px' }}>Premi per i risultati dei corridori schierati (cr)</h4>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Categoria</th><th>Classifica finale 1°</th><th>2°</th><th>3°</th><th>Vittoria corsa di un giorno</th><th>Vittoria di tappa</th></tr></thead>
+            <tbody>
+              {Object.entries(CATEGORY_LABEL).map(([k, v]) => {
+                const cellIn = (path) => (
+                  <td><input type="number" step={0.5} style={{ width: 80 }} disabled={readOnly} value={getIn(draft, ['premi_risultati', k, ...path]) ?? ''}
+                    onChange={(e) => setDraft(setIn(draft, ['premi_risultati', k, ...path], e.target.value === '' ? null : Number(e.target.value)))} /></td>
+                );
+                return <tr key={k}><td>{v}</td>{cellIn(['generale', 0])}{cellIn(['generale', 1])}{cellIn(['generale', 2])}{cellIn(['vittoria'])}{cellIn(['tappa'])}</tr>;
+              })}
+            </tbody>
+          </table>
         </div>
+        <p className="small muted">Celle vuote = nessun premio. Il premio va alla squadra che ha schierato il corridore; se nessuno l'ha schierato non si paga.</p>
         <h3>Giorni in maglia di leader</h3>
         <div className="form">
           <Num label="Grandi Giri (per giorno)" path={['bonus_maglia_leader', 'grande_giro']} suffix="cr" {...p} />

@@ -44,11 +44,11 @@ test('bonus di una corsa a tappe (Giro)', () => {
   const sum = (team, kind) => rows.filter((r) => r.team_id === team && r.kind === kind).reduce((a, r) => a + r.amount, 0);
   // 2 squadre: ripartizione decrescente 2/3 e 1/3 di 43
   assert.equal(sum('T1', 'premio_corsa') + sum('T2', 'premio_corsa'), 43);
-  // premi risultati: 2 tappe da 3 cr (la cronosquadre non conta) + vittoria finale 15
-  assert.equal(sum('T1', 'premio_risultato'), 3 + 3 + 15);
+  // premi risultati Giro: 2 tappe da 2 cr (la cronosquadre non conta) + vittoria finale 25
+  assert.equal(sum('T1', 'premio_risultato'), 2 + 2 + 25);
   const pod = computeRaceLedger({ race, stages: [], result: { gc_winner_id: 102, gc_second_id: 100, gc_third_id: 101 }, leaderDays: [], lineups, teams, riders, settings: S });
-  assert.equal(pod.filter((r) => r.team_id === 'T1' && r.kind === 'premio_risultato').reduce((a, r) => a + r.amount, 0), 8 + 5);
-  assert.equal(pod.filter((r) => r.team_id === 'T2' && r.kind === 'premio_risultato').reduce((a, r) => a + r.amount, 0), 15);
+  assert.equal(pod.filter((r) => r.team_id === 'T1' && r.kind === 'premio_risultato').reduce((a, r) => a + r.amount, 0), 12 + 8);
+  assert.equal(pod.filter((r) => r.team_id === 'T2' && r.kind === 'premio_risultato').reduce((a, r) => a + r.amount, 0), 25);
   assert.equal(sum('T1', 'bonus_nazionale'), 10 + 5); // crono di Valdesi (italiano x2) + tappa di Fermont
   assert.equal(sum('T1', 'bonus_speciale_nazionale'), 35); // maglia rosa
   assert.equal(sum('T1', 'bonus_tecnico'), 10); // scalatori in un Grande Giro
@@ -162,7 +162,16 @@ test('premi risultati: monumento e corsa di un giorno', () => {
   const riders = new Map([[1, { name: 'Uno', nationality: 'SI' }]]);
   const lineups = [{ team_id: 'A', rider_id: 1, points: 50 }];
   const mon = computeRaceLedger({ race: { id: 9, category: '2.5', country: 'IT', is_stage_race: false }, stages: [{ id: 91, number: 1, kind: 'road', winner_id: 1 }], result: null, leaderDays: [], lineups, teams, riders, settings: S });
-  assert.equal(mon.find((r) => r.kind === 'premio_risultato').amount, 5);
+  assert.equal(mon.find((r) => r.kind === 'premio_risultato').amount, 15);
   const one = computeRaceLedger({ race: { id: 8, category: '4', country: 'IT', is_stage_race: false }, stages: [{ id: 81, number: 1, kind: 'road', winner_id: 1 }], result: null, leaderDays: [], lineups, teams, riders, settings: S });
-  assert.equal(one.find((r) => r.kind === 'premio_risultato').amount, 2);
+  assert.equal(one.find((r) => r.kind === 'premio_risultato').amount, 5);
+});
+
+test('rescissione consensuale: A paga fino alla finestra, B il resto, niente penali', () => {
+  const A = { id: 1, team_id: 'A', rider_id: 5, salary_current: 40, salary_initial: 40, start_season: 2026, years: 3, status: 'released', cut_season: 2027, cut_window: 'tour', joined_window: 'inizio' };
+  const B = { id: 2, team_id: 'B', rider_id: 5, salary_current: 44, salary_initial: 44, start_season: 2027, years: 2, status: 'active', joined_window: 'tour' };
+  assert.equal(contractSeasonCost(A, 2027, S, 1), 20); // metà stagione
+  assert.equal(contractSeasonCost(A, 2028, S, 1), 0); // nessuna quota negli anni dopo
+  assert.equal(contractSeasonCost(B, 2027, S, 1), 22); // pro-rata Tour
+  assert.equal(contractSeasonCost({ ...A, cut_window: null }, 2027, S, 1), 0); // a inizio stagione
 });

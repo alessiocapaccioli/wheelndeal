@@ -9,6 +9,8 @@ import { COUNTRIES, WINDOWS } from '@/lib/rules';
 import { fmt, teamCash } from '@/lib/useLeague';
 import Flag from '@/components/Flag';
 
+const round2 = (n) => Math.round(n * 100) / 100;
+
 const WINDOW_BY_NAME = { inizio: 'inizio', giro: 'giro', tour: 'tour', vuelta: 'vuelta', '': 'inizio' };
 
 export default function Market({ league, settings, teams, contracts, ledger, isCommissioner, reload, userId, myTeam }) {
@@ -35,6 +37,9 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
   }, [riders]);
   const teamsByName = useMemo(() => new Map(teams.map((t) => [norm(t.name), t])), [teams]);
   const activeRiderIds = new Set(contracts.filter((c) => c.status === 'active').map((c) => c.rider_id));
+  // rescissione consensuale: il corridore non può tornare alla vecchia squadra in questa stagione e nella successiva
+  const blockedReturn = (riderId, teamId) => contracts.some((c) => c.rider_id === riderId && c.team_id === teamId && c.status === 'released' && c.cut_season >= league.season - 1);
+  const [resc, setResc] = useState({ contract_id: '', team_id: '', salary: '', years: 2, indennizzo: 0 });
 
   async function onFile(e) {
     const file = e.target.files?.[0];
@@ -65,6 +70,7 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
         if (salary == null || salary < (settings.stipendio_minimo ?? 1)) problems.push('stipendio mancante o sotto il minimo');
         if (![1, 2, 3].includes(years)) problems.push('anni deve essere 1, 2 o 3');
         if (rider && activeRiderIds.has(rider.id)) problems.push('ha già un contratto in questa lega');
+        if (rider && team && blockedReturn(rider.id, team.id)) problems.push('non può tornare alla squadra con cui ha rescisso');
         if (rider && seen.has(rider.id)) problems.push('ripetuto nel file');
         if (rider) seen.add(rider.id);
         return {
@@ -101,6 +107,7 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
     const teamId = isCommissioner ? manual.team_id : myTeam?.id;
     if (!teamId) return setErr('Scegli la squadra.');
     const team = teams.find((t) => t.id === teamId);
+    if (blockedReturn(rider.id, teamId)) return setErr(`${rider.name} ha rescisso con ${team.name}: non può tornarci in questa stagione né nella prossima.`);
     const coeff = settings.nazioni[team.country]?.coeff ?? 1;
     const win = isCommissioner ? manual.joined_window : league.market_window;
     const costo = Number(manual.salary) * (settings.pro_rata_finestre?.[win] ?? 1) * coeff;
@@ -128,6 +135,49 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
       reload();
     } catch (e) { setErr(e.message); }
   }
+  async function rescind(e) {
+    e.preventDefault(); setErr(null); setMsg(null);
+    const c = contracts.find((x) => String(x.id) === String(resc.contract_id));
+    const to = teams.find((t) => t.id === resc.team_id);
+    if (!c || !to) return setErr('Scegli il contratto e la squadra che prende il corridore.');
+    if (to.id === c.team_id) return setErr('La squadra che prende il corridore deve essere diversa.');
+    const from = teams.find((t) => t.id === c.team_id);
+    const salary = Number(resc.salary || c.salary_current);
+    if (salary < Number(c.salary_current)) return setErr(`Il nuovo stipendio deve essere almeno quello attuale (${fmt(c.salary_current)} cr).`);
+    const win = league.market_window || 'inizio';
+    const f = settings.pro_rata_finestre?.[win] ?? 1;
+    const coeffTo = settings.nazioni[to.country]?.coeff ?? 1;
+    const coeffFrom = settings.nazioni[from.country]?.coeff ?? 1;
+    const ind = Number(resc.indennizzo) || 0;
+    const costo = round2(salary * f * coeffTo);
+    const cassaB = teamCash(ledger, to.id);
+    if (costo + ind > cassaB) return setErr(`${to.name} non ha crediti sufficienti: servono ${fmt(costo + ind)} cr (contratto ${fmt(costo)} + indennizzo ${fmt(ind)}), la cassa disponibile è ${fmt(cassaB)} cr.`);
+    const rosaA = contracts.filter((x) => x.team_id === from.id && x.status === 'active' && !x.is_stagiaire).length;
+    if (rosaA - 1 < settings.rosa_min) return setErr(`${from.name} scenderebbe a ${rosaA - 1} corridori: prima deve prendere un sostituto (minimo ${settings.rosa_min}).`);
+    const rosaB = validateRoster(contracts.filter((x) => x.team_id === to.id), ridersById, settings, league.season);
+    if (rosaB.n + 1 > rosaB.max) return setErr(`${to.name} ha la rosa piena (${rosaB.n} su ${rosaB.max}).`);
+    const risparmio = round2(Number(c.salary_current) * f * coeffFrom);
+    if (!window.confirm(`Rescissione consensuale di ${c.riders?.name}: da ${from.name} a ${to.name} con un nuovo contratto di ${salary} cr per ${resc.years} anni.\n${from.name} non paga penali e recupera ${fmt(risparmio)} cr di quest'anno; ${to.name} paga ${fmt(costo)} cr quest'anno${ind ? ` e ${fmt(ind)} cr di indennizzo` : ''}. Confermi?`)) return;
+    setBusy(true);
+    try {
+      await q(supabase.from('contracts').update({ status: 'released', cut_season: league.season, cut_window: win === 'inizio' ? null : win, released_to: to.id }).eq('id', c.id));
+      await q(supabase.from('contracts').insert({
+        league_id: league.id, team_id: to.id, rider_id: c.rider_id, salary_initial: salary, salary_current: salary,
+        start_season: league.season, years: Number(resc.years), is_neopro: false, is_stagiaire: false, joined_window: win,
+      }));
+      if (ind > 0) {
+        const note = `Indennizzo per la rescissione di ${c.riders?.name}`;
+        await q(supabase.from('ledger').insert([
+          { league_id: league.id, team_id: from.id, season: league.season, kind: 'indennizzo', amount: ind, note: `${note} (da ${to.name})` },
+          { league_id: league.id, team_id: to.id, season: league.season, kind: 'indennizzo', amount: -ind, note: `${note} (a ${from.name})` },
+        ]));
+      }
+      setResc({ contract_id: '', team_id: '', salary: '', years: 2, indennizzo: 0 });
+      setMsg(`${c.riders?.name} passa a ${to.name}.`);
+      reload();
+    } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
+  }
+
   async function remove(c) {
     if (!window.confirm(`Eliminare del tutto il contratto di ${c.riders?.name}? Usalo solo per correggere un errore di inserimento.`)) return;
     try { await q(supabase.from('contracts').delete().eq('id', c.id)); reload(); } catch (e) { setErr(e.message); }
@@ -221,6 +271,43 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
           </datalist>
         </form>
       )}
+      {isCommissioner && (() => {
+        const multi = contracts.filter((c) => c.status === 'active' && !c.is_stagiaire && c.start_season + c.years - 1 > league.season)
+          .sort((a, b) => (a.riders?.name || '').localeCompare(b.riders?.name || ''));
+        const sel = multi.find((c) => String(c.id) === String(resc.contract_id));
+        return (
+          <form className="card" onSubmit={rescind}>
+            <h3 style={{ marginTop: 0 }}>Rescissione consensuale</h3>
+            <p className="small muted">
+              Un corridore con contratto pluriennale passa a un'altra squadra con un contratto nuovo. La vecchia squadra non paga penali e recupera la parte di stipendio
+              che resta della stagione; la nuova paga la stessa parte (pro-rata della finestra). Il nuovo stipendio deve essere almeno quello attuale e il corridore
+              non può tornare alla vecchia squadra in questa stagione né nella prossima. L'indennizzo, facoltativo, va dalla nuova squadra alla vecchia.
+            </p>
+            <div className="form">
+              <label>Corridore (contratto pluriennale)
+                <select value={resc.contract_id} onChange={(e) => { const c = multi.find((x) => String(x.id) === e.target.value); setResc({ ...resc, contract_id: e.target.value, salary: c ? c.salary_current : '' }); }} required>
+                  <option value="">— scegli —</option>
+                  {multi.map((c) => <option key={c.id} value={c.id}>{c.riders?.name} · {teams.find((t) => t.id === c.team_id)?.name} · {fmt(c.salary_current)} cr fino al {c.start_season + c.years - 1}</option>)}
+                </select>
+              </label>
+              <label>Nuova squadra
+                <select value={resc.team_id} onChange={(e) => setResc({ ...resc, team_id: e.target.value })} required>
+                  <option value="">— scegli —</option>
+                  {teams.filter((t) => t.id !== sel?.team_id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+              <label>Nuovo stipendio<input type="number" step="0.5" min={sel ? sel.salary_current : 1} value={resc.salary} onChange={(e) => setResc({ ...resc, salary: e.target.value })} /></label>
+              <label>Anni
+                <select value={resc.years} onChange={(e) => setResc({ ...resc, years: e.target.value })}>
+                  <option value={1}>1</option><option value={2}>2</option><option value={3}>3</option>
+                </select>
+              </label>
+              <label>Indennizzo (cr)<input type="number" min={0} step="0.5" value={resc.indennizzo} onChange={(e) => setResc({ ...resc, indennizzo: e.target.value })} /></label>
+              <button className="gold" disabled={busy}>Registra</button>
+            </div>
+          </form>
+        );
+      })()}
 
       {teams.map((t) => {
         const mine = contracts.filter((c) => c.team_id === t.id).sort((a, b) => (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1) || b.salary_current - a.salary_current);
@@ -248,6 +335,7 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
                           {c.is_neopro && <span className="badge">neopro</span>} {c.is_stagiaire && <span className="badge">stagista</span>}
                           {c.status === 'cut' && <span className="badge red">tagliato {c.cut_season} ({c.cut_window})</span>}
                           {c.status === 'expired' && <span className="badge">scaduto</span>}
+                          {c.status === 'released' && <span className="badge">rescissione consensuale {c.cut_season} → {teams.find((x) => x.id === c.released_to)?.name || 'altra squadra'}</span>}
                           {c.joined_window && c.joined_window !== 'inizio' && <span className="muted"> arrivato: {WINDOWS[c.joined_window]}</span>}
                         </td>
                         {canEditTeam(t) && (

@@ -16,7 +16,7 @@ const KIND = {
   cassa_iniziale: 'Cassa iniziale', stipendi: 'Stipendi', gestione: 'Costi di gestione', taglio: 'Taglio', stagista: 'Stagista',
   premio_corsa: 'Premio corsa', premio_risultato: 'Premio risultato', bonus_nazionale: 'Sponsor nazionale · vittoria', bonus_speciale_nazionale: 'Sponsor nazionale · premio speciale',
   bonus_tecnico: 'Sponsor tecnico · bonus', bonus_maglia: 'Giorni in maglia', sponsor_principale: 'Sponsor principale',
-  sponsor_tecnico: 'Sponsor tecnico', sponsor_nazionale: 'Sponsor nazionale', rettifica: 'Rettifica',
+  sponsor_tecnico: 'Sponsor tecnico', sponsor_nazionale: 'Sponsor nazionale', indennizzo: 'Indennizzo rescissione', rettifica: 'Rettifica',
 };
 
 function Team({ session }) {
@@ -90,7 +90,7 @@ function Team({ session }) {
                     const plus = adeg ? adjustment(c, punti, settings) : 0;
                     return (
                       <tr key={c.id} style={c.status !== 'active' ? { opacity: 0.6 } : null}>
-                        <td>{c.riders?.name} <span className="muted small">{c.riders?.nationality}</span> {c.is_neopro && <span className="badge">neopro</span>} {c.is_stagiaire && <span className="badge">stagista</span>} {c.status === 'cut' && <span className="badge red">tagliato</span>}{c.status === 'expired' && <span className="badge">svincolato</span>}</td>
+                        <td>{c.riders?.name} <span className="muted small">{c.riders?.nationality}</span> {c.is_neopro && <span className="badge">neopro</span>} {c.is_stagiaire && <span className="badge">stagista</span>} {c.status === 'cut' && <span className="badge red">tagliato</span>}{c.status === 'expired' && <span className="badge">svincolato</span>}{c.status === 'released' && <span className="badge">rescissione consensuale</span>}</td>
                         <td className="small">{c.riders?.pro_team}</td>
                         <td className="small">{c.start_season}–{end}{c.joined_window !== 'inizio' && ` · ${WINDOWS[c.joined_window]}`}</td>
                         <td className="num">{fmt(c.salary_current)}</td>
