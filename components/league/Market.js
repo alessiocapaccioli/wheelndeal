@@ -237,6 +237,12 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
         {league.market_open ? `Mercato aperto · ${WINDOWS[league.market_window]}. ` : 'Mercato chiuso. '}
         {isCommissioner ? 'Tu come commissario puoi sempre modificare tutte le rose.' : league.market_open ? (myTeam ? 'Puoi aggiungere e tagliare i corridori della tua squadra.' : 'Crea prima la tua squadra nella scheda Squadre.') : 'Le rose si possono modificare quando il commissario apre il mercato.'}
       </div>
+      {!isCommissioner && (
+        <div className="row" style={{ marginBottom: 12 }}>
+          <button type="button" className="secondary" disabled={!riders} onClick={() => downloadCsv('elenco_corridori.csv', ridersCsv(riders))}>Scarica l'elenco corridori</button>
+          <span className="small muted">Nome, squadra, nazionalità, data di nascita, quotazione e prima stagione da pro: utile per preparare l'asta.</span>
+        </div>
+      )}
       {canManage && (
         <form className="card" onSubmit={addManual}>
           <h3 style={{ marginTop: 0 }}>{isCommissioner ? 'Aggiungi un contratto' : `Ingaggia un corridore per ${myTeam?.name}`}</h3>
