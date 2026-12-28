@@ -65,7 +65,7 @@ test('classica belga: speciale e classiche', () => {
   const k = Object.fromEntries(rows.map((r) => [r.kind, (r.kind in {} ? 0 : 0) + r.amount]));
   assert.equal(k.bonus_nazionale, 8);
   assert.equal(k.bonus_speciale_nazionale, 22);
-  assert.equal(k.bonus_tecnico, 3);
+  assert.equal(k.bonus_tecnico, 5); // monumento: 5 cr allo sponsor tecnico delle classiche
 });
 
 test('costi dei contratti', () => {
@@ -151,10 +151,15 @@ test('crediti massimi per i contratti', () => {
   assert.equal(b.residuoNomFinestra, 438.82);
 });
 
-test('pari merito: premio diviso con i decimali', () => {
+test('pari merito: crediti interi, decide il miglior corridore', () => {
   const r = distributePrizes(16, [{ team_id: 'a', points: 325 }, { team_id: 'b', points: 121 }, { team_id: 'c', points: 29 }, { team_id: 'd', points: 29 }, { team_id: 'e', points: 19 }, { team_id: 'f', points: 7 }], S);
-  assert.deepEqual(r.map((x) => x.amount), [5, 4, 2.5, 2.5, 1, 1]);
+  assert.deepEqual(r.map((x) => x.amount), [5, 4, 3, 2, 1, 1]);
   assert.equal(r.reduce((a, x) => a + x.amount, 0), 16);
+  // il credito in più va a chi ha il corridore con più fantapoints
+  const r2 = distributePrizes(16, [{ team_id: 'a', points: 325 }, { team_id: 'b', points: 121 }, { team_id: 'c', points: 29, best: [20, 9] }, { team_id: 'd', points: 29, best: [25, 4] }, { team_id: 'e', points: 19 }, { team_id: 'f', points: 7 }], S);
+  assert.equal(r2.find((x) => x.team_id === 'd').amount, 3);
+  assert.equal(r2.find((x) => x.team_id === 'c').amount, 2);
+  assert.ok(r2.every((x) => Number.isInteger(x.amount)));
 });
 
 test('premi risultati: monumento e corsa di un giorno', () => {
@@ -174,4 +179,14 @@ test('rescissione consensuale: A paga fino alla finestra, B il resto, niente pen
   assert.equal(contractSeasonCost(A, 2028, S, 1), 0); // nessuna quota negli anni dopo
   assert.equal(contractSeasonCost(B, 2027, S, 1), 22); // pro-rata Tour
   assert.equal(contractSeasonCost({ ...A, cut_window: null }, 2027, S, 1), 0); // a inizio stagione
+});
+
+test('sponsor tecnico crono: 6 nei Grandi Giri, 4 nelle altre', () => {
+  const teams = [{ id: 'C', country: 'XX', tech_specialty: 'crono' }];
+  const riders = new Map([[7, { name: 'Crono', nationality: 'IT' }]]);
+  const lineups = [{ team_id: 'C', rider_id: 7, points: 80 }];
+  const run = (category) => computeRaceLedger({ race: { id: 1, category, country: 'FR', is_stage_race: true }, stages: [{ id: 1, number: 1, kind: 'itt', winner_id: 7 }], result: null, leaderDays: [], lineups, teams, riders, settings: S })
+    .filter((r) => r.kind === 'bonus_tecnico').reduce((a, r) => a + r.amount, 0);
+  assert.equal(run('1'), 6);
+  assert.equal(run('3'), 4);
 });

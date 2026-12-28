@@ -14,16 +14,17 @@ const isLight = (hex) => {
   return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150;
 };
 
-export default function JerseyArt({ primary = '#1343a7', secondary = '#ffffff', sponsor = '', tech = '', country = 'IT', width = 260 }) {
+export default function JerseyArt({ primary = '#1343a7', secondary = '#ffffff', sponsor = '', label = '', tech = '', country = 'IT', width = 260 }) {
+  const text = label || sponsor;
   const id = 'j' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const ink = isLight(primary) ? '#141414' : '#ffffff';
   const onSec = isLight(secondary) ? '#141414' : '#ffffff';
-  const words = sponsor.split(' ');
-  const big = (words.length > 1 ? words.slice(1).join(' ') : sponsor).toUpperCase();
+  const words = text.split(' ');
+  const big = (words.length > 1 ? words.slice(1).join(' ') : text).toUpperCase();
   const small = words.length > 1 ? words[0].toUpperCase() : '';
   const [c1, c2, c3] = CUFFS[country] || CUFFS.XX;
   return (
-    <svg viewBox="180 130 680 720" width={width} style={{ maxWidth: '100%', height: 'auto' }} role="img" aria-label={`Maglia ${sponsor}`}>
+    <svg viewBox="180 130 680 720" width={width} style={{ maxWidth: '100%', height: 'auto' }} role="img" aria-label={`Maglia ${text}`}>
       <defs>
         <clipPath id={id}><path d={J} /></clipPath>
         <linearGradient id={`${id}s`} x1="0" x2="1">

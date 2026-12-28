@@ -29,7 +29,7 @@ export default function RulesView({ settings, leagueName }) {
             <div className="small muted">Versione {RULES_VERSION}</div>
           </div>
           <span className="spacer" />
-          <a className="btn" href="/regolamento.pdf" download="Regolamento_Wheelndeal_v1.2.pdf" style={{ color: '#fff' }}>Scarica il PDF</a>
+          <a className="btn" href="/regolamento.pdf" download="Regolamento_Wheelndeal_v1.3.pdf" style={{ color: '#fff' }}>Scarica il PDF</a>
         </div>
       </div>
       {leagueName && (diffs.length ? (

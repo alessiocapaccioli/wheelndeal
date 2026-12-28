@@ -19,6 +19,12 @@ const L = {
   'Andalus Solar': { c: '#c2410c', icon: <><path d="M8 26a12 12 0 0 1 24 0z" fill="#f5c302" /><g strokeWidth="2.6" strokeLinecap="round"><path d="M20 6v5M8 11l3 3M32 11l-3 3M3 24h4M33 24h4" /></g><path d="M4 30h32" strokeWidth="3" /></> },
   'Matterhorn Capital': { c: '#1f2937', icon: <><path d="M4 33 18 6l4 9 3-3 11 21z" /><path d="M18 6l-3 8 3-2 3 3z" fill="#fff" /></> },
   'Gulf Horizon Air': { c: '#0e7490', icon: <><circle cx="20" cy="24" r="7" fill="#f5c302" /><path d="M3 26h34" strokeWidth="2.5" /><path d="M5 18c10-1 20-6 31-12-6 8-14 13-27 15z" /></> },
+  'Mulini Valdarno': { c: '#8a6d1f', icon: <><circle cx="20" cy="20" r="5" /><g strokeWidth="3" strokeLinecap="round"><path d="M20 4v11M20 25v11M4 20h11M25 20h11M9 9l7 7M24 24l7 7M9 31l7-7M24 16l7-7" /></g></> },
+  'Lanterna Previdenza': { c: '#b91c1c', icon: <><path d="M15 14h10l3 20H12z" /><rect x="14" y="7" width="12" height="6" rx="1" fill="#f5c302" /><path d="M20 3l6 4H14z" /><g stroke="#fff" strokeWidth="2"><path d="M14 22h12M13 28h14" /></g></> },
+  'Pastificio Monte Amiata': { c: '#a16207', icon: <><path d="M3 30 15 12l6 8 4-5 12 15z" /><g fill="none" stroke="#f5c302" strokeWidth="2.4" strokeLinecap="round"><path d="M8 34q4-3 8 0t8 0t8 0" /></g></> },
+  'Tulipano Rent': { c: '#db2777', icon: <><path d="M11 9l4 5 5-7 5 7 4-5v8a9 9 0 0 1-18 0z" /><path d="M20 26v10" strokeWidth="3" /><path d="M20 33c-3-4-7-5-10-4 2 4 6 5 10 4z" fill="#16a34a" /></> },
+  'Aurora Quantum': { c: '#6d28d9', icon: <><circle cx="20" cy="20" r="3.5" /><g fill="none" strokeWidth="2.6"><ellipse cx="20" cy="20" rx="15" ry="6" /><ellipse cx="20" cy="20" rx="15" ry="6" transform="rotate(60 20 20)" /><ellipse cx="20" cy="20" rx="15" ry="6" transform="rotate(-60 20 20)" /></g></> },
+  'Fjord Hydrogen': { c: '#0891b2', icon: <><path d="M20 4c6 9 11 15 11 21a11 11 0 0 1-22 0c0-6 5-12 11-21z" /><g stroke="#fff" strokeWidth="2.8" strokeLinecap="round"><path d="M15 20v10M25 20v10M15 25h10" /></g></> },
 };
 
 export const hasLogo = (brand) => Boolean(L[brand]);
@@ -35,12 +41,13 @@ export function SponsorIcon({ brand, size = 40, color }) {
   );
 }
 
-/** Logo completo: icona + nome del marchio. */
-export default function SponsorLogo({ brand, size = 36 }) {
-  if (!brand) return null;
+/** Logo completo: icona del marchio + nome (quello personalizzato dal manager, se c'è). */
+export default function SponsorLogo({ brand, label, size = 36 }) {
+  if (!brand && !label) return null;
   const l = L[brand];
-  const words = brand.split(' ');
-  const main = words.length > 1 ? words.slice(1).join(' ') : brand;
+  const text = (label || brand).trim();
+  const words = text.split(' ');
+  const main = words.length > 1 ? words.slice(1).join(' ') : text;
   const pre = words.length > 1 ? words[0] : '';
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>

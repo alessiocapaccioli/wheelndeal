@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
+import { supabase, q } from '@/lib/supabase';
 import { useParams } from 'next/navigation';
 import Shell from '@/components/Shell';
 import { useLeague, fmt, teamCash, teamPoints } from '@/lib/useLeague';
@@ -19,9 +21,30 @@ const KIND = {
   sponsor_tecnico: 'Sponsor tecnico', sponsor_nazionale: 'Sponsor nazionale', indennizzo: 'Indennizzo rescissione', rettifica: 'Rettifica',
 };
 
+// Nome dello sponsor principale: il manager (o il commissario) lo può personalizzare quando vuole.
+function SponsorName({ t, reload }) {
+  const [v, setV] = useState(t.sponsor_label || '');
+  const [msg, setMsg] = useState(null);
+  async function save(e) {
+    e.preventDefault(); setMsg(null);
+    try {
+      await q(supabase.from('teams').update({ sponsor_label: v.trim() || null }).eq('id', t.id));
+      setMsg('Salvato.'); reload();
+    } catch (e2) { setMsg(e2.message); }
+  }
+  return (
+    <form onSubmit={save} className="row" style={{ justifyContent: 'center', marginTop: 10, gap: 6 }}>
+      <input value={v} maxLength={40} onChange={(e) => setV(e.target.value)} placeholder={t.sponsor_brand || 'Nome dello sponsor'} style={{ maxWidth: 230 }} />
+      <button className="secondary">Cambia nome sponsor</button>
+      {msg && <span className="small muted">{msg}</span>}
+      <div className="small muted" style={{ width: '100%' }}>Vuoto = nome dell'elenco ({t.sponsor_brand || '—'}). Il tipo di sponsor resta quello scelto.</div>
+    </form>
+  );
+}
+
 function Team({ session }) {
   const { id, teamId } = useParams();
-  const { data, error } = useLeague(id, session.user.id);
+  const { data, error, reload } = useLeague(id, session.user.id);
   if (error) return <div className="alert err">{error}</div>;
   if (!data) return <div className="muted">Caricamento…</div>;
   const { league, teams, contracts, ledger, entries, races, members, settings } = data;
@@ -50,7 +73,7 @@ function Team({ session }) {
         <div className="row" style={{ marginTop: 14 }}>
           <span className="badge gold">Cassa {fmt(teamCash(ledger, t.id))} cr</span>
           <span className="badge">Punti {league.season}: {fmt(teamPoints(entries, t.id))}</span>
-          <span className="badge">Sponsor: {t.sponsor_brand || '—'} ({t.sponsor_offer})</span>
+          <span className="badge">Sponsor: {t.sponsor_label || t.sponsor_brand || '—'} ({t.sponsor_offer})</span>
           <span className="badge">Tecnico: {t.tech_brand || '—'} · {t.tech_specialty}</span>
         </div>
       </div>
@@ -59,8 +82,9 @@ function Team({ session }) {
         <div className="row" style={{ alignItems: 'flex-start', gap: 24 }}>
           <div style={{ flex: '1 1 240px', textAlign: 'center' }}>
             <h3 style={{ marginTop: 0 }}>La maglia</h3>
-            <JerseyArt primary={p} secondary={s2} sponsor={t.sponsor_brand || ''} tech={t.tech_brand || ''} country={t.country} width={280} />
-            {t.sponsor_brand && <div style={{ marginTop: 8 }}><SponsorLogo brand={t.sponsor_brand} size={34} /></div>}
+            <JerseyArt primary={p} secondary={s2} sponsor={t.sponsor_brand || ''} label={t.sponsor_label || ''} tech={t.tech_brand || ''} country={t.country} width={280} />
+            {(t.sponsor_brand || t.sponsor_label) && <div style={{ marginTop: 8 }}><SponsorLogo brand={t.sponsor_brand} label={t.sponsor_label} size={34} /></div>}
+            {(data.isCommissioner || t.manager_id === session.user.id) && <SponsorName t={t} reload={reload} />}
           </div>
           <div style={{ flex: '1 1 320px', textAlign: 'center' }}>
             <h3 style={{ marginTop: 0 }}>La bici</h3>

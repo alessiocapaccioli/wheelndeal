@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Shell from '@/components/Shell';
 import { supabase, q } from '@/lib/supabase';
 import { useLeague, fmt, sum } from '@/lib/useLeague';
-import { computeRaceLedger, distributePrizes } from '@/lib/calc';
+import { computeRaceLedger, distributePrizes, buildRanking } from '@/lib/calc';
 import { CATEGORY_LABEL, COUNTRIES } from '@/lib/rules';
 import Flag from '@/components/Flag';
 
@@ -115,7 +115,7 @@ function Race({ session }) {
     } catch (e) { setErr(e.message); }
   }
 
-  const ranking = teams.map((t) => ({ team_id: t.id, points: sum(extra.lineups.filter((l) => l.team_id === t.id), (l) => l.points) }));
+  const ranking = buildRanking(teams, extra.lineups);
   const prizes = distributePrizes(settings.montepremi?.[race.category] ?? 0, ranking, settings);
   const missing = [];
   if (!extra.stages.length) missing.push('le tappe non sono ancora state inserite');

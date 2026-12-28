@@ -135,7 +135,7 @@ export default function Season({ league, settings, teams, contracts, ledger, rac
                 return (
                   <tr key={t.id}>
                     <td><Flag code={t.country} /> {t.name}</td>
-                    <td>{t.sponsor_brand} <span className="muted small">({t.sponsor_offer}, +{sp?.bonus || 0} cr)</span></td>
+                    <td>{t.sponsor_label || t.sponsor_brand} <span className="muted small">({t.sponsor_offer}, +{sp?.bonus || 0} cr)</span></td>
                     <td className="small">{sp?.obiettivo}</td>
                     <td className="num">{stages ? wins.get(t.id) : '…'}</td>
                     <td>

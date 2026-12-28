@@ -194,8 +194,10 @@ function RulesForm({ league, settings, reload, readOnly }) {
           <Num label="Salita · altre corse" path={['sponsor_tecnico', 'salita', 'altre']} suffix="cr" {...p} />
           <Num label="Volata · Grandi Giri" path={['sponsor_tecnico', 'volata', 'grande_giro']} suffix="cr" {...p} />
           <Num label="Volata · altre corse" path={['sponsor_tecnico', 'volata', 'altre']} suffix="cr" {...p} />
-          <Num label="Crono · per vittoria" path={['sponsor_tecnico', 'crono']} suffix="cr" {...p} />
-          <Num label="Classiche · per vittoria" path={['sponsor_tecnico', 'classiche']} suffix="cr" {...p} />
+          <Num label="Crono · vittoria in un Grande Giro" path={['sponsor_tecnico', 'crono', 'grande_giro']} suffix="cr" {...p} />
+          <Num label="Crono · vittoria nelle altre corse" path={['sponsor_tecnico', 'crono', 'altre']} suffix="cr" {...p} />
+          <Num label="Classiche · vittoria in un monumento" path={['sponsor_tecnico', 'classiche', 'monumenti']} suffix="cr" {...p} />
+          <Num label="Classiche · vittoria nelle altre corse" path={['sponsor_tecnico', 'classiche', 'altre']} suffix="cr" {...p} />
         </div>
       </Section>
 

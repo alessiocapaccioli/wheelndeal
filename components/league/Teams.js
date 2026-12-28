@@ -75,14 +75,14 @@ export function TeamForm({ league, teams, members, initial, onDone, isCommission
         <label>Sponsor tecnico
           <select disabled={!core} value={f.tech_brand} onChange={set('tech_brand')}>
             <option value="">— scegli —</option>
-            {TECH_BRANDS[f.tech_specialty].map((b) => <option key={b} value={b} disabled={takenTech.has(b)}>{b}{takenTech.has(b) ? ' (preso)' : ''}</option>)}
+            {TECH_BRANDS[f.tech_specialty].map((b) => <option key={b} value={b}>{b}{takenTech.has(b) ? ' (anche per un\'altra squadra)' : ''}</option>)}
           </select>
         </label>
         <label>Colore principale<input type="color" value={f.primary} onChange={set('primary')} /></label>
         <label>Colore secondario<input type="color" value={f.secondary} onChange={set('secondary')} /></label>
       </div>
       <div className="row" style={{ marginTop: 10, alignItems: 'flex-end' }}>
-        <div><div className="small muted">Anteprima della maglia</div><JerseyArt primary={f.primary} secondary={f.secondary} sponsor={f.sponsor_brand} tech={f.tech_brand} country={f.country} width={180} /></div>
+        <div><div className="small muted">Anteprima della maglia</div><JerseyArt primary={f.primary} secondary={f.secondary} sponsor={f.sponsor_brand} label={f.sponsor_label} tech={f.tech_brand} country={f.country} width={180} /></div>
         <div><div className="small muted">Anteprima della bici</div><BikeArt specialty={f.tech_specialty} primary={f.primary} secondary={f.secondary} brand={f.tech_brand} width={300} /></div>
       </div>
       {!core && <div className="alert warn">Affiliazione e sponsor si possono cambiare solo quando il commissario apre la finestra squadre. Nome e colori puoi cambiarli sempre.</div>}
@@ -116,11 +116,11 @@ export default function Teams(props) {
                 <Link href={`/lega/${league.id}/squadra/${t.id}`} className="kpi" style={{ fontSize: 18 }}>{t.name}</Link>
               </div>
               <div className="row" style={{ margin: '4px 0', flexWrap: 'nowrap', gap: 4 }}>
-                <JerseyArt primary={t.colors?.primary || '#1343a7'} secondary={t.colors?.secondary || '#ffffff'} sponsor={t.sponsor_brand || ''} tech={t.tech_brand || ''} country={t.country} width={95} />
+                <JerseyArt primary={t.colors?.primary || '#1343a7'} secondary={t.colors?.secondary || '#ffffff'} sponsor={t.sponsor_brand || ''} label={t.sponsor_label || ''} tech={t.tech_brand || ''} country={t.country} width={95} />
                 {t.tech_specialty && <BikeArt specialty={t.tech_specialty} primary={t.colors?.primary || '#1343a7'} secondary={t.colors?.secondary || '#ffffff'} brand={t.tech_brand || ''} width={150} />}
               </div>
               <div className="muted small">Manager: {mgr || '—'}</div>
-              <div className="small row" style={{ gap: 6 }}>{t.sponsor_brand ? <SponsorLogo brand={t.sponsor_brand} size={26} /> : <b>—</b>} <span className="muted">({t.sponsor_offer})</span></div>
+              <div className="small row" style={{ gap: 6 }}>{t.sponsor_brand ? <SponsorLogo brand={t.sponsor_brand} label={t.sponsor_label} size={26} /> : <b>—</b>} <span className="muted">({t.sponsor_offer})</span></div>
               <div className="small">Tecnico: <b>{t.tech_brand || '—'}</b> · {t.tech_specialty}</div>
               <div className="row small" style={{ marginTop: 6 }}>
                 <span className="badge">{n} corridori</span>
