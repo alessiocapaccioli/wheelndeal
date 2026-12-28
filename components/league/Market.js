@@ -255,7 +255,7 @@ export default function Market({ league, settings, teams, contracts, ledger, isC
               </select>
             </label>}
             <label>Corridore
-              <input list="riders-list" value={manual.rider} onChange={(e) => setManual({ ...manual, rider: e.target.value })} placeholder="Scrivi il nome…" required />
+              <input list="riders-list" value={manual.rider} onChange={(e) => { const r = ridersByName.get(norm(e.target.value)); setManual({ ...manual, rider: e.target.value, ...(r ? { is_neopro: r.first_pro_season === league.season } : {}) }); }} placeholder="Scrivi il nome…" required />
             </label>
             <label>Stipendio<input type="number" min={settings.stipendio_minimo ?? 1} step="0.5" value={manual.salary} onChange={(e) => setManual({ ...manual, salary: e.target.value })} /></label>
             <label>Anni

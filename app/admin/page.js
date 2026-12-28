@@ -15,7 +15,11 @@ const FIELDS = [
   ['birth_date', 'Data di nascita', ['data di nascita', 'nascita', 'birth', 'data']],
   ['fc_price', 'Quotazione', ['quotazione', 'prezzo', 'valore', 'price', 'costo', 'crediti']],
   ['age', 'Età (se manca la data di nascita)', ['eta', 'età', 'age']],
+  ['neopro', 'Neopro (SI/NO)', ['neopro', 'neo pro', 'neo-pro']],
+  ['first_pro_season', 'Prima stagione da pro', ['prima stagione da pro', 'prima stagione', 'first pro season']],
 ];
+// i neopro del listone sono quelli della stagione che sta per iniziare (da agosto in poi si guarda all'anno dopo)
+const NEOPRO_SEASON = new Date().getMonth() >= 7 ? new Date().getFullYear() + 1 : new Date().getFullYear();
 
 function RidersImport() {
   const [table, setTable] = useState(null);
@@ -45,8 +49,10 @@ function RidersImport() {
     if (map.name < 0) return setErr('Scegli la colonna con il nome del corridore.');
     setBusy(true); setErr(null);
     try {
-      const existing = await fetchAll('riders', 'id,name');
+      const existing = await fetchAll('riders', 'id,name,first_pro_season,birth_date');
       const byName = new Map(existing.map((r) => [norm(r.name), r.id]));
+      const firstPro = new Map(existing.map((r) => [r.id, r.first_pro_season]));
+      const hasBirth = new Set(existing.filter((r) => r.birth_date).map((r) => r.id));
       const get = (row, k) => (map[k] >= 0 ? row[map[k]] : null);
       const inserts = [], updates = [];
       const seen = new Set();
@@ -63,7 +69,19 @@ function RidersImport() {
           fc_price: toNumber(get(row, 'fc_price')),
         };
         const id = byName.get(norm(name));
-        if (id) updates.push({ id, rec }); else inserts.push(rec);
+        // prima stagione da pro: colonna esplicita, oppure Neopro = SI (stagione in arrivo); NO toglie un neopro segnato per errore
+        const fps = map.first_pro_season >= 0 ? toNumber(get(row, 'first_pro_season')) : null;
+        if (fps) rec.first_pro_season = fps;
+        else if (map.neopro >= 0) {
+          if (yes(get(row, 'neopro'))) rec.first_pro_season = NEOPRO_SEASON;
+          else if (id && firstPro.get(id) === NEOPRO_SEASON) rec.first_pro_season = null;
+        }
+        if (id) {
+          // aggiornamento: le celle vuote non cancellano i dati che ci sono già, e l'età non sostituisce una data di nascita vera
+          if (!toDateString(get(row, 'birth_date')) && hasBirth.has(id)) delete rec.birth_date;
+          for (const k of ['pro_team', 'nationality', 'birth_date', 'fc_price']) if (rec[k] == null || rec[k] === '') delete rec[k];
+          updates.push({ id, rec });
+        } else inserts.push(rec);
       }
       for (let i = 0; i < inserts.length; i += 500) await q(supabase.from('riders').insert(inserts.slice(i, i + 500)));
       for (let i = 0; i < updates.length; i += 20) {
